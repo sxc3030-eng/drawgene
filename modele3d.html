@@ -27,7 +27,7 @@ select,input,textarea{background:#1b1d23;border:1px solid var(--line);border-rad
 #tree .it{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;gap:6px;align-items:center;margin-bottom:2px}
 #tree .it:hover{background:#2f333c}#tree .it.sel{background:#3d8bff33;outline:1px solid var(--acc)}
 #tree .it.off{opacity:.45}#tree .sub{margin-left:18px}
-#view{flex:1;position:relative;touch-action:none}
+#view{flex:1;min-width:0;overflow:hidden;position:relative;touch-action:none}
 #view canvas{display:block}
 #vbtn{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
 #info{position:absolute;left:8px;bottom:8px;pointer-events:none;max-width:calc(100% - 16px);white-space:pre-wrap;background:#000a;padding:6px 10px;border-radius:6px;font:12px monospace;color:#cfd3da;white-space:pre}
@@ -47,7 +47,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v33</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v34</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -90,7 +90,7 @@ const PLANES={XY:'Avant (XY)',XZ:'Dessus (XZ)',YZ:'Droite (YZ)'};
 const NIV_KEY='drawgene-niveau';let SIMPLE=true;try{SIMPLE=localStorage.getItem(NIV_KEY)!='expert'}catch(e){}
 function applyNiveau(){document.body.classList.toggle('simple',SIMPLE);const b=$('nivB');if(b){b.textContent=SIMPLE?'🎓 Simple':'🛠 Expert';b.title=SIMPLE?'Mode simple : seulement l\'essentiel. Cliquer pour tout afficher (Expert).':'Mode expert : tous les outils. Cliquer pour revenir au mode simple.'}NIV_HOOK()}
 function toggleNiveau(){SIMPLE=!SIMPLE;try{localStorage.setItem(NIV_KEY,SIMPLE?'simple':'expert')}catch(e){}applyNiveau()}
-function NIV_HOOK(){['boxB','secB','wireB','edgeB'].forEach(i=>$(i)&&$(i).classList.add('adv'));document.querySelectorAll('#vbtn [data-v="right"]').forEach(x=>x.classList.add('adv'));
+function NIV_HOOK(){['boxB','secB','wireB','edgeB','woodB','consB','cutlB'].forEach(i=>$(i)&&$(i).classList.add('adv'));document.querySelectorAll('#vbtn [data-v="right"]').forEach(x=>x.classList.add('adv'));
   if(typeof WM!='undefined'&&WM.panels.tree&&!comps().length){WM.panels.tree.hidden=SIMPLE;WM.layout()}}
 // ---------- Modèle paramétrique ----------
 let M={feats:[],nid:1},sel=null,undoS=[],redoS=[];
@@ -152,6 +152,8 @@ const axes=new THREE.AxesHelper(50);scene.add(axes);
 const group=new THREE.Group();scene.add(group);
 let wire=false,edges=true,house=null;
 function resize(){const r=view.getBoundingClientRect();R.setSize(r.width,r.height);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+// la vue 3D suit la place disponible (panneaux ouverts, élargis ou fermés) : sinon le panneau de droite sortait de l'écran
+new ResizeObserver(()=>{const r=view.getBoundingClientRect();if(r.width>0&&r.height>0&&(Math.abs(r.width-R.domElement.width/R.getPixelRatio())>1||Math.abs(r.height-R.domElement.height/R.getPixelRatio())>1))resize()}).observe(view);
 addEventListener('resize',resize);
 (function loop(){requestAnimationFrame(loop);ctl.update();try{placeLabels()}catch(e){}try{placeDims()}catch(e){}R.render(scene,cam)})();
 
@@ -240,7 +242,7 @@ function buildHandles(f,parent){handles=new THREE.Group();handles.matrixAutoUpda
 // ---------- Arbre du modèle ----------
 const ICON={extrude:'⬆',revolve:'🔄',hole:'🕳',cut:'✂'};
 function renderTree(){const T=$('tree');let h='<h4>Arbre du modèle</h4><div class="it" style="cursor:default">📦 '+(comps().length?'ASSEMBLAGE.asm':'PIECE.prt')+(M.name?' — '+String(M.name).replace(/[&<>"]/g,''):'')+'</div>';
-  ['XY','XZ','YZ'].forEach(p=>h+=`<div class="it sub" style="cursor:default;color:#9aa0ab">▱ Plan ${p}</div>`);
+  if(!SIMPLE)['XY','XZ','YZ'].forEach(p=>h+=`<div class="it sub" style="cursor:default;color:#9aa0ab">▱ Plan ${p}</div>`);
   const E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const bl=(f,ind)=>{h+=`<div class="it sub ${f.id==sel?'sel':''} ${f.on?'':'off'}" data-id="${f.id}" style="margin-left:${ind}px">${ICON[f.type]} ${E(f.name)}</div>`;
     M.feats.filter(x=>x.parent==f.id).forEach(x=>h+=`<div class="it sub ${x.id==sel?'sel':''} ${x.on?'':'off'}" data-id="${x.id}" style="margin-left:${ind+18}px">${ICON[x.type]} ${E(x.name)}</div>`)};
@@ -863,9 +865,12 @@ const aiBox=DGAssist.mount('3d',AITOOLS,modelSummary,{'Menu Créer (Extrusion, R
   'Annuler':'#undoB','Rétablir':'#redoB','Supprimer':'#delSel','Menu Fichier (Nouveau, Ouvrir, Enregistrer, importer, exporter)':'.dgmb','Retour au plan 2D':'a[href="plan.html"] button',
   'Vues (Iso, Face, Dessus)':'#vbtn','Mesurer':'#measB','Sélection par zone':'#boxB','Déplacer / Tourner':'#tmB','Vue en coupe':'#secB','Arbre du modèle':'#tree','Paramètres':'#props','Bibliothèque':'.dglib'});
 const WM=DGPanels.init('3d',$('main'),view,[{id:'tree',title:'Arbre du modèle',el:$('tree'),dock:'left',w:230},{id:'props',title:'Paramètres',el:$('props'),dock:'right',w:290,weight:1.7},{id:'lib',title:'📚 Bibliothèque',el:libBox,dock:'right',w:290,weight:1},{id:'lia',title:'👩 Lia — votre assistante',el:aiBox,hideMin:true,dock:'float',x:Math.max(80,innerWidth-310-360),y:Math.max(60,innerHeight-Math.min(470,innerHeight-110)-12),w:350,h:Math.min(470,innerHeight-110)}]);
+// mode simple : Lia démarre repliée (le bouton 👩 Lia l'ouvre) pour ne pas cacher le dessin
+if(typeof SIMPLE!='undefined'&&SIMPLE&&WM.panels.lia&&!WM.panels.lia.hidden){WM.panels.lia.min=true;WM.layout()}
 $('exBr').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel par la bride exemple ?'))return;snap();example();sel=null;rebuild();fitView()};
 $('exCh').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel par la charpente exemple ?'))return;fetch('exemples/charpente-4-murs.drawgene').then(r=>r.text()).then(t=>openText(t,'Charpente 4 murs.drawgene')).catch(()=>alert('Exemple indisponible hors ligne la première fois.'))};
-DGMenu.group('✏ Créer ▾','Extrusion, révolution, trou, enlèvement',['fExt','fRev','fHole','fCut'],$('tbCreate'));
+DGMenu.group('✏ Créer ▾','Extrusion, révolution, trou, enlèvement',['fExt','fRev','fHole','fCut'],$('tbCreate')).classList.add('adv');
+{const nb=document.createElement('button');nb.textContent='📄 Nouveau';nb.title='Nouveau projet 3D vide (efface tout ce qui est à l\'écran)';nb.onclick=()=>$('newB').click();$('tbEnd').parentNode.insertBefore(nb,$('tbEnd'))}
 DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, importer, exporter',['newB','openB','saveB','-','dosB','impB','stlB','objB','pngB'],$('tbEnd'));
 const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','exCh','exBr','houseB','lockAll','colB','winB','treeT','propT'],$('tbEnd'));
 $('winB').onclick=()=>WM.menu(plusB);applyNiveau();$('aiB').onclick=()=>{const p=WM.panels.lia;if(p.hidden||p.min){p.hidden=false;p.min=false;WM.layout();DGAssist.focus()}else{p.min=true;WM.layout()}};$('treeT').onclick=()=>WM.toggleDock('left');$('propT').onclick=()=>WM.toggleDock('right');
@@ -924,7 +929,7 @@ $('consB').onclick=()=>dlg?fermer(false):act.cont();
 addEventListener('keydown',e=>{if(e.key=='Escape'&&dlg)fermer(!!0)},true);
 window.ASM={act,ouvrir,fermer,ids};maj();
 })();
-resize();if(/[?&]plan=1/.test(location.search)&&buildHouse(readPlan())){M.showPlan=true}syncPlan(true);
+resize();M.showPlan=false;syncPlan(true);
 </script>
 </body>
 </html>

@@ -53,12 +53,12 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v33</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v34</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
   <button id="ortho" title="F8">Ortho</button><button id="snapB" class="on" title="F9">Aimant</button>
-  <button id="fit">Ajuster</button><a href="modele3d.html?plan=1" title="Voir ce plan en 3D"><button>🧊 3D</button></a>
+  <button id="fit">Ajuster</button><a href="modele3d.html" title="Aller à la 3D (vos pièces 3D restent telles quelles)"><button>🧊 3D</button></a>
   <span id="tbEnd"></span><button id="newB">📄 Nouveau</button><button id="saveB">💾 Enregistrer</button><button id="openB">📂 Ouvrir</button>
   <button id="photoB">📷 Photo de référence</button><button id="to3dB">⬆ Envoyer la pièce en 3D</button><button id="pngB">🖼 Exporter une image PNG</button><button id="dxfB">⬇ Exporter en DXF (AutoCAD)</button><button id="dxfI">⬆ Importer un DXF</button><button id="csvB">📊 Liste de matériaux (CSV)</button><button id="printB">🖨 Imprimer</button><button id="dosB">📄 Dossier complet (plans + matériaux)</button>
   <button id="repB">🩺 Rapport de problème</button><button id="sugB">💡 Suggestions de la suite (activer / désactiver)</button><button id="winB">🪟 Fenêtres…</button><button id="panelB">◨ Panneau de droite</button>
@@ -782,7 +782,7 @@ function detectContours(){if(!S.bg||!bgImg.naturalWidth)return;const k=Math.min(
     hc.comps.filter(c=>!c.border&&c.area>12).forEach(c=>{const M2=new Uint8Array(w*h);for(let i=0;i<w*h;i++)M2[i]=hc.lab[i]==c.id;const hx=c.first%w,hy=(c.first-hx)/w;if(mk(traceBoundary(M2,w,h,hx,hy),'trou'))nH++})});
   if(S.mode!='mec')setMode('mec');changed();alertBox(`✨ ${nP} pièce(s), ${nH} trou(s) détectés — vérifiez et corrigez si besoin`)}
 function sendTo3D(){const parts=S.ents.filter(e=>isShape(e)&&e.role=='contour');if(!parts.length){alert('Aucun contour de pièce. Dessinez ou détectez un contour (rôle « Contour de pièce »).');return}
-  let M;try{M=JSON.parse(localStorage.getItem('planpro3d')||'null')}catch(e){}if(!M||!M.feats||(M.feats.length&&!confirm('Ajouter à la pièce 3D existante ? (Annuler = remplacer)')))M={feats:[],nid:1};
+  let M;try{M=JSON.parse(localStorage.getItem('planpro3d')||'null')}catch(e){}if(!M||!M.feats)M={feats:[],nid:1};
   let ox=0,oy=0;{const bb=parts.map(shapeCenter);ox=bb.reduce((s,p)=>s+p.x,0)/bb.length;oy=bb.reduce((s,p)=>s+p.y,0)/bb.length}
   const A=f=>{f.id=M.nid++;f.on=true;M.feats.push(f);return f},Pt=p=>[+(p.x-ox).toFixed(3),+(oy-p.y).toFixed(3)],holes=S.ents.filter(e=>isShape(e)&&e.role=='trou');
   const base={plane:'XY',x:0,y:0,z:0,sym:false,r:0,w:10,h:10,d:10,u:0,v:0,pts:''};
@@ -890,6 +890,9 @@ const aiBox=DGAssist.mount('2d',AITOOLS,drawingSummary,{'Sélection':tb('select'
   'Menu Fichier (Nouveau, Ouvrir, Enregistrer, exporter)':'.dgmb','Annuler':'#undo','Rétablir':'#redo','Supprimer':'#delSel','Ortho':'#ortho','Aimant':'#snapB','Ajuster la vue':'#fit','Passer en 3D':'a[href="modele3d.html"] button','Mode bâtiment / pièce':'#mode','Unités':'#unit',
   'Calques':'#ltabs','Ajouter un calque':()=>[...document.querySelectorAll('#ltabs .tb')].find(x=>/Calque/.test(x.textContent)&&/＋/.test(x.textContent)),'Propriétés':tabB('props'),'Matériaux et coûts':tabB('mat'),'Réglages':tabB('cfg'),'Bibliothèque':'.dglib'});
 const WM=DGPanels.init('2d',$('main'),$('stage'),[{id:'tools',title:'Outils',el:$('tools'),dock:'left',w:64},{id:'side',title:'Propriétés',el:$('side'),dock:'right',w:300,weight:1.7},{id:'lib',title:'📚 Bibliothèque',el:libBox,dock:'right',w:300,weight:1},{id:'lia',title:'👩 Lia — votre assistante',el:aiBox,hideMin:true,dock:'float',x:Math.max(80,innerWidth-310-360),y:Math.max(60,innerHeight-Math.min(470,innerHeight-110)-12),w:350,h:Math.min(470,innerHeight-110)}]);
+// mode simple : Lia démarre repliée (le bouton 👩 Lia l'ouvre) pour ne pas cacher le dessin
+if(typeof SIMPLE!='undefined'&&SIMPLE&&WM.panels.lia&&!WM.panels.lia.hidden){WM.panels.lia.min=true;WM.layout()}
+{const nb=document.createElement('button');nb.textContent='📄 Nouveau';nb.title='Nouveau plan vide (efface le dessin à l\'écran)';nb.onclick=()=>$('newB').click();$('tbEnd').parentNode.insertBefore(nb,$('tbEnd'))}
 DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, exporter',['newB','openB','saveB','-','dosB','printB','pngB','dxfB','dxfI','csvB','-','photoB'],$('tbEnd'));
 const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','to3dB','winB','panelB'],$('tbEnd'));
 $('winB').onclick=()=>WM.menu(plusB);applyNiveau();$('aiB').onclick=()=>{const p=WM.panels.lia;if(p.hidden||p.min){p.hidden=false;p.min=false;WM.layout();DGAssist.focus()}else{p.min=true;WM.layout()}};$('panelB').onclick=()=>WM.toggleDock('right');

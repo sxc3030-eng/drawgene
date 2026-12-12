@@ -2,7 +2,7 @@
 (function(){
 const css=`.dgdock{display:flex;flex-direction:column;flex:none;position:relative;background:#1b1d23;min-width:0;overflow:hidden}
 .dgdock.left{border-right:1px solid #363a44}.dgdock.right{border-left:1px solid #363a44}.dgdock:empty{display:none}
-.dgsplit{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:3}.dgdock.left .dgsplit{right:-3px}.dgdock.right .dgsplit{left:-3px}.dgsplit:hover{background:#3d8bff66}
+.dgsplit{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:3;background:linear-gradient(90deg,transparent 4px,#3d8bff55 4px,#3d8bff55 8px,transparent 8px)}.dgsplit::after{content:'⋮';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#7fb2ff;font:700 16px system-ui;background:#22252c;border:1px solid #3d8bff;border-radius:6px;padding:6px 1px}.dgdock.left .dgsplit{right:-6px}.dgdock.right .dgsplit{left:-6px}.dgsplit:hover{background:#3d8bff66}
 .dgp{display:flex;flex-direction:column;min-height:0;background:#22252c;overflow:hidden}
 .dgdock .dgp{flex:1 1 0;border-bottom:1px solid #363a44}.dgdock .dgp.min{flex:none!important}
 .dgp.float{position:fixed;z-index:50;border:1px solid #3d8bff;border-radius:10px;box-shadow:0 10px 30px #000a;resize:both;min-width:120px;min-height:60px}
