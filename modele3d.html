@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v37</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v38</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -145,6 +145,8 @@ const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.s
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1d23);
 const cam=new THREE.PerspectiveCamera(40,1,0.1,1e6);cam.position.set(200,160,220);
 const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;
+// souris façon CAO : gauche = choisir / rectangle de sélection, droite glissée = tourner la vue, molette enfoncée = déplacer la vue, molette = zoom
+ctl.mouseButtons={LEFT:-1,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.ROTATE};
 const tc=new THREE.TransformControls(cam,R.domElement);tc.setSpace('world');tc.setSize(.9);tc.setRotationSnap(15*Math.PI/180);
 tc.addEventListener('dragging-changed',e=>{ctl.enabled=!e.value});
 scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.75));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(1,2,1.5);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.3);dl2.position.set(-1,-.5,-1);scene.add(dl2);
@@ -334,7 +336,7 @@ function renderProps(){const P=$('props'),f=fid(sel),c=selComp();
   <b>Comme Pro/E :</b> chaque fonction garde ses cotes. Changez une valeur → la pièce est régénérée.<br><br>
   • <b>Extrusion</b> : profil (rectangle avec congés, cercle, polygone) + profondeur.<br>• <b>Révolution</b> : profil « rayon,hauteur » tourné autour de l'axe.<br>
   • <b>Trou</b> : traversant, avec motif linéaire ou circulaire.<br>• <b>Enlèvement</b> : découpe traversante (rainure, fenêtre, poche).<br><br>
-  Souris : gauche = tourner, droite = déplacer, molette = zoom. Tactile : 1 doigt = tourner, 2 doigts = zoom/déplacer.<br>📏 Mesurer : cliquez 2 points pour la distance.</p>${massTable()}`;return}
+  Souris : gauche = choisir (glisser dans le vide = rectangle de sélection), droite glissée = tourner la vue, molette enfoncée = déplacer la vue, molette = zoom. Tactile : 1 doigt = tourner, 2 doigts = zoom/déplacer.<br>📏 Mesurer : cliquez 2 points pour la distance.</p>${massTable()}`;return}
   const F=[];const L=(lb,k,kind='num',opts)=>F.push({lb,k,kind,opts});
   L('Nom','name','txt');
   if(f.type=='extrude'||f.type=='revolve'){L('Plan d\'esquisse','plane','sel',PLANES)}
@@ -392,10 +394,12 @@ tc.addEventListener('objectChange',()=>{const o=tc.object,c=o&&compOf(o.userData
   if(tcOthers&&tc.getMode()=='translate'){c.x=o.position.x;c.y=o.position.y;c.z=o.position.z;const mg=magnet3([c],tcOthers,tcTol);if(mg){o.position.x+=mg.d[0];o.position.y+=mg.d[1];o.position.z+=mg.d[2]}}
   c.x=r(o.position.x);c.y=r(o.position.y);c.z=r(o.position.z);c.rx=r(o.rotation.x/D2R);c.ry=r(o.rotation.y/D2R);c.rz=r(o.rotation.z/D2R);$('info').textContent=`🧩 ${c.name}   X ${c.x}  Y ${c.y}  Z ${c.z}   Rot ${c.rx}° ${c.ry}° ${c.rz}°`});
 tc.addEventListener('mouseUp',()=>{down=null;setTimeout(rebuild,0)});
-let rdown=null;R.domElement.addEventListener('contextmenu',e=>{e.preventDefault();if(rdown&&Math.hypot(e.clientX-rdown.x,e.clientY-rdown.y)<6)ctx3(e);rdown=null});
+let rdown=null;R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+// menu au RELÂCHEMENT du clic droit, seulement si la souris n'a pas bougé (clic droit glissé = tourner la vue)
+R.domElement.addEventListener('pointerup',e=>{if(e.button!=2||!rdown)return;const r0=rdown;rdown=null;if(Math.hypot(e.clientX-r0.x,e.clientY-r0.y)<6)ctx3(e)});
 R.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};if(e.button==2)rdown={x:e.clientX,y:e.clientY};if(e.button!==0)return;
-  if((boxMode||e.shiftKey)&&!tc.axis&&!measuring&&!consPick){const r0=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r0),cam);const hit0=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh).sort(NH);
-    const hc=hit0.length&&hit0[0].object.userData.comp,sc0=selComp();if(!(hc&&sc0&&descIds(rootOf(sc0)).includes(hc))){startBox(e);return}}
+  if((boxMode||e.shiftKey||e.pointerType=='mouse')&&!tc.axis&&!measuring&&!consPick){const r0=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r0),cam);const hit0=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh).sort(NH);
+    const hc=hit0.length&&hit0[0].object.userData.comp,sc0=selComp();if(!(boxMode||e.shiftKey)){if(!hc){startBox(e);return}}else if(!(hc&&sc0&&descIds(rootOf(sc0)).includes(hc))){startBox(e);return}}
   if(tc.dragging||tc.axis||measuring||consPick)return;const r=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r),cam);
   // 1) poignées d'étirement
   if(handles){const h=ray.intersectObjects(handles.children);if(h.length){const H=h[0].object.userData.h,f=fid(H.f);if(!f)return;ctl.enabled=false;snap();
@@ -519,7 +523,7 @@ function startBox(e){ctl.enabled=false;const v=view.getBoundingClientRect(),d=do
   const sx=e.clientX,sy=e.clientY;let moved=false;
   const mv=ev=>{moved=moved||Math.hypot(ev.clientX-sx,ev.clientY-sy)>4;const x0=Math.min(sx,ev.clientX),y0=Math.min(sy,ev.clientY),cr=ev.clientX<sx;
     d.style.left=(x0-v.left)+'px';d.style.top=(y0-v.top)+'px';d.style.width=Math.abs(ev.clientX-sx)+'px';d.style.height=Math.abs(ev.clientY-sy)+'px';d.style.borderStyle=cr?'dashed':'solid';d.style.borderColor=cr?'#3dff8b':'#3d8bff'};
-  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);d.remove();ctl.enabled=true;down=null;if(!moved)return;
+  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);d.remove();ctl.enabled=true;down=null;if(!moved){if(!(ev.ctrlKey||ev.metaKey||ev.shiftKey)&&!boxMode){sel=null;selSet=[];rebuild()}return}
     const r=R.domElement.getBoundingClientRect(),x0=Math.min(sx,ev.clientX),x1=Math.max(sx,ev.clientX),y0=Math.min(sy,ev.clientY),y1=Math.max(sy,ev.clientY),cross=ev.clientX<sx;
     const inR=v3=>{const p=v3.clone().project(cam),X=r.left+(p.x+1)/2*r.width,Y=r.top+(1-p.y)/2*r.height;return p.z<1&&X>=x0&&X<=x1&&Y>=y0&&Y<=y1};
     const roots=comps().filter(c=>c.parent==null||!compOf(c.parent)),found=[];group.updateMatrixWorld(true);
@@ -969,7 +973,7 @@ $('consB').onclick=()=>dlg?fermer(false):act.cont();
 addEventListener('keydown',e=>{if(e.key=='Escape'&&dlg)fermer(!!0)},true);
 window.ASM={act,ouvrir,fermer,ids};maj();
 })();
-resize();if(M.showPlan!==false)M.showPlan=true;const APERCU=/[?&]apercu=1/.test(location.search);if(APERCU)document.body.classList.add('apercu');syncPlan(true);
+resize();if(!M.lien2D){M.showPlan=true;M.lien2D=1}else if(M.showPlan!==false)M.showPlan=true;const APERCU=/[?&]apercu=1/.test(location.search);if(APERCU)document.body.classList.add('apercu');syncPlan(true);
 </script>
 </body>
 </html>

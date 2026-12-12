@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v37</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v38</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -353,7 +353,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pointers
     if(!h){const o=hit(w,true);if(o){const L=layerOf(o.layer);if(L&&L.lock){alertBox('🔒 « '+(ENAME[o.type]||'Élément')+' » est sur le calque « '+L.name+' », verrouillé — clic droit pour le déverrouiller');ctxLockLayer=L;return}S.curLayer=o.layer;renderTabs();alertBox('📑 Calque « '+(L?L.name:'')+' » activé');h=o}}
     if(add2&&h){if(!msel.length&&sel!=null&&sel!=h.id)msel=[sel];const i=msel.indexOf(h.id);if(i>=0)msel.splice(i,1);else msel.push(h.id);sel=msel.length==1?msel[0]:null;if(msel.length==1)msel=[];renderProps();draw();return}
     if(h&&isSel(h)&&msel.length){snap0();drag=startMove(selEnts(),w);draw();return}
-    msel=[];sel=h?h.id:null;renderProps();if(h){snap0();drag=startMove(h.grp?S.ents.filter(x=>x.grp==h.grp):[h],w)}else if(e.pointerType=='touch'){panS={sp,v:{...view}}}else{boxS={a:sp,b:sp,add:add2}}draw();return}
+    const fond=h&&h.type=='room'&&sel!=h.id;msel=[];sel=h?h.id:null;renderProps();if(fond){boxS={a:sp,b:sp,add:add2}}else if(h){snap0();drag=startMove(h.grp?S.ents.filter(x=>x.grp==h.grp):[h],w)}else if(e.pointerType=='touch'){panS={sp,v:{...view}}}else{boxS={a:sp,b:sp,add:add2}}draw();return}
   click(cur)});
 cv.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(e.pointerId,evPt(e));
   if(pinch&&pointers.size==2){const [a,b]=[...pointers.values()],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},k=dist(a,b)/pinch.d,ns=pinch.v.s*k;
@@ -902,7 +902,7 @@ DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, exporter',['newB'
 const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','to3dB','winB','panelB'],$('tbEnd'));
 $('winB').onclick=()=>WM.menu(plusB);applyNiveau();$('aiB').onclick=()=>{const p=WM.panels.lia;if(p.hidden||p.min){p.hidden=false;p.min=false;WM.layout();DGAssist.focus()}else{p.min=true;WM.layout()}};$('panelB').onclick=()=>WM.toggleDock('right');
 setMode(S.mode);renderCfg();resize();S.ents.forEach(e=>{if(e.id>=nid)nid=e.id+1});
-if(!S.ents.length)exampleHouse();else fit();renderProps();
+fit();renderProps();
 </script>
 </body>
 </html>
