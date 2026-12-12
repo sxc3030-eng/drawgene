@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v42</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v43</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -102,7 +102,7 @@ function save(){if(/[?&]apercu=1/.test(location.search))return;try{localStorage.
 function vueDessus(){if(/[?&]apercu=1/.test(location.search)||typeof group=='undefined')return;const P=new Map();
   group.updateMatrixWorld(true);group.traverse(o=>{if(!o.isMesh||o.userData.comp==null)return;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
     const k=o.userData.comp;if(!P.has(k))P.set(k,{b:new THREE.Box3(),c:o.material.color.getHexString()});P.get(k).b.union(b)});
-  const L=[...P].map(([id,v])=>{const c=compOf(id),R0=c&&rootOf(c);return{n:(R0&&R0!==c?R0.name+' › ':'')+(c?c.name:'Pièce'),x0:Math.round(v.b.min.x),y0:Math.round(v.b.min.z),x1:Math.round(v.b.max.x),y1:Math.round(v.b.max.z),z0:Math.round(v.b.min.y),z1:Math.round(v.b.max.y),c:'#'+v.c}});
+  const L=[...P].filter(([id])=>{const c=compOf(id);return !(c&&(c.src2d!=null||rootOf(c).src2d!=null))}).map(([id,v])=>{const c=compOf(id),R0=c&&rootOf(c);return{n:(R0&&R0!==c?R0.name+' › ':'')+(c?c.name:'Pièce'),x0:Math.round(v.b.min.x),y0:Math.round(v.b.min.z),x1:Math.round(v.b.max.x),y1:Math.round(v.b.max.z),z0:Math.round(v.b.min.y),z1:Math.round(v.b.max.y),c:'#'+v.c}});
   try{localStorage.setItem('drawgene-vue3d',JSON.stringify(L))}catch(e){}}
 const fid=id=>M.feats.find(f=>f.id==id);
 const bodies=()=>M.feats.filter(f=>f.type=='extrude'||f.type=='revolve');
@@ -670,7 +670,7 @@ function readPlan(){try{return JSON.parse(localStorage.getItem('planpro')||'null
 // les pièces d'assemblage passent avant la maison du plan (sinon impossible de les attraper)
 const NH=(a,b)=>(a.object.userData.house?1:0)-(b.object.userData.house?1:0);
 // Mode mécanique du plan 2D : chaque contour fermé (rectangle, cercle, polygone) devient une pièce 3D en direct, avec ses trous
-function buildMec(P){if(!P||!P.ents)return null;const cfg=P.cfg||{},H=new THREE.Group();H.userData.house=true;
+function buildMec(P){return null;if(!P||!P.ents)return null;const cfg=P.cfg||{},H=new THREE.Group();H.userData.house=true;
   const vis=e=>!(P.layers&&P.layers.find(l=>l.id==e.layer&&l.visible===false));
   const forme=e=>['rect','circle','poly'].includes(e.type)&&vis(e)&&(e.type!='poly'||(e.pts&&e.pts.length>2));
   const pts=e=>e.type=='rect'?[{x:e.a.x,y:e.a.y},{x:e.b.x,y:e.a.y},{x:e.b.x,y:e.b.y},{x:e.a.x,y:e.b.y}]:e.pts;
@@ -699,7 +699,34 @@ function effacerMaison(){if(!confirm('Effacer la maison du plan 2D ?\nVos pièce
   DGRecent.add('projet',(readPlan()||{}).name?((readPlan().name)+' (avant effacement)'):'Avant effacement de la maison',{plan:readPlan(),model:JSON.parse(JSON.stringify(M))});
   try{const P=readPlan()||{ents:[]};P.ents=(P.ents||[]).filter(e=>!['wall','door','window','room','dim'].includes(e.type));localStorage.setItem('planpro',JSON.stringify(P))}catch(e){}
   sel=null;syncPlan(false);$('info').textContent='🧹 Maison effacée du plan (copie dans 📂 Ouvrir → récents)'}
-function syncPlan(fitIt){const P=readPlan();house=M.showPlan?buildHouse(P):null;$('houseB').classList.toggle('on',!!house);$('houseB').textContent=house?'🏠 Masquer le plan 2D en 3D':'🏠 Afficher le plan 2D en 3D';if(M.showPlan&&!house&&fitIt!==false)$('info').textContent='🏠 Le plan 2D n\'a pas encore de murs';rebuild();if(fitIt)fitView()}
+// ---------- Pièces dessinées en 2D → pièces d'assemblage 3D (façon Pro/E) ----------
+// Chaque forme fermée du plan (mode Pièce mécanique, ou rôle « contour ») devient une pièce 3D LIÉE à son dessin :
+// sa forme, ses trous, son épaisseur et sa matière suivent la 2D ; sa place dans l'assemblage se règle en 3D et ne bouge plus ensuite.
+function lier2D(){const P=readPlan();if(!P||!P.ents)return false;const cfg=P.cfg||{};
+  const vis=e=>!(P.layers&&P.layers.find(l=>l.id==e.layer&&l.visible===false));
+  const forme=e=>['rect','circle','poly'].includes(e.type)&&vis(e)&&(e.type!='poly'||(e.pts&&e.pts.length>2));
+  const pts=e=>e.type=='rect'?[{x:e.a.x,y:e.a.y},{x:e.b.x,y:e.a.y},{x:e.b.x,y:e.b.y},{x:e.a.x,y:e.b.y}]:e.pts;
+  const centre=e=>{if(e.type=='circle')return e.c;const q=pts(e);const X=q.map(p=>p.x),Y=q.map(p=>p.y);return{x:(Math.min(...X)+Math.max(...X))/2,y:(Math.min(...Y)+Math.max(...Y))/2}};
+  const dedans=(e,p)=>{if(e.type=='circle')return Math.hypot(p.x-e.c.x,p.y-e.c.y)<e.r;const q=pts(e);let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i].y>p.y)!=(q[j].y>p.y)&&p.x<(q[j].x-q[i].x)*(p.y-q[i].y)/(q[j].y-q[i].y)+q[i].x)c=!c;return c};
+  const contours=P.ents.filter(e=>forme(e)&&e.role!='trou'&&(P.mode=='mec'||e.role=='contour')),trous=P.ents.filter(e=>forme(e)&&e.role=='trou');
+  const avant=JSON.stringify([M.comps,M.feats]);const vus=new Set();
+  contours.forEach((e,i)=>{vus.add(e.id);const C=centre(e),r=v=>Math.round(v*100)/100;
+    const prof=e.type=='circle'?{profile:'circle',d:r(e.r*2),u:r(e.c.x-C.x),v:r(-(e.c.y-C.y)),pts:''}:{profile:'poly',pts:pts(e).map(q=>r(q.x-C.x)+','+r(-(q.y-C.y))).join('; '),u:0,v:0,d:10};
+    const dims=e.type=='circle'?'Ø'+Math.round(e.r*2)+' mm':(()=>{const q=pts(e),X=q.map(p=>p.x),Y=q.map(p=>p.y);return Math.round(Math.max(...X)-Math.min(...X))+' × '+Math.round(Math.max(...Y)-Math.min(...Y))+' mm'})();
+    const nom=e.name||('Pièce '+(i+1)+' — '+dims);
+    let c=comps().find(x=>x.src2d==e.id);
+    if(!c){c={id:M.nid++,name:nom,x:Math.round(C.x),y:0,z:Math.round(C.y),rx:0,ry:0,rz:0,src2d:e.id};comps().push(c)}else c.name=nom;
+    let f=M.feats.find(x=>x.comp==c.id&&x.src2d==e.id);
+    if(!f){f={id:M.nid++,type:'extrude',comp:c.id,src2d:e.id,plane:'XZ',x:0,y:0,z:0,sym:false,r:0,w:10,h:10,qty:1,on:true};M.feats.push(f)}
+    Object.assign(f,prof,{name:nom,depth:+(e.ep??cfg.ep??10)||10,mat:e.mat||cfg.metal||'acier',qty:e.qty||1});
+    M.feats=M.feats.filter(x=>!(x.parent==f.id&&x.trou2d));
+    trous.filter(h=>dedans(e,centre(h))).forEach(h=>{if(h.type=='circle')M.feats.push({id:M.nid++,type:'hole',trou2d:1,name:'Trou Ø'+Math.round(h.r*2),parent:f.id,d:r(h.r*2),u:r(h.c.x-C.x),v:r(-(h.c.y-C.y)),pattern:'none',n:1,du:0,dv:0,pr:0,cb:0,cbd:0,on:true});
+      else M.feats.push({id:M.nid++,type:'cut',trou2d:1,name:'Découpe',parent:f.id,plane:'XZ',x:0,y:0,z:0,profile:'poly',pts:pts(h).map(q=>r(q.x-C.x)+','+r(-(q.y-C.y))).join('; '),on:true})})});
+  // forme effacée en 2D → pièce retirée de l'assemblage
+  comps().filter(c=>c.src2d!=null&&!vus.has(c.src2d)).forEach(c=>{M.feats=M.feats.filter(f=>f.comp!=c.id&&!(f.parent&&!M.feats.find(g=>g.id==f.parent)));M.comps=comps().filter(x=>x!==c);M.cons=cons().filter(k=>k.a.comp!=c.id&&k.b.comp!=c.id)});
+  M.feats=M.feats.filter(f=>!f.parent||M.feats.some(g=>g.id==f.parent));
+  return JSON.stringify([M.comps,M.feats])!=avant}
+function syncPlan(fitIt){if(lier2D()&&fitIt===false){}const P=readPlan();house=M.showPlan?buildHouse(P):null;$('houseB').classList.toggle('on',!!house);$('houseB').textContent=house?'🏠 Masquer le plan 2D en 3D':'🏠 Afficher le plan 2D en 3D';if(M.showPlan&&!house&&fitIt!==false)$('info').textContent='🏠 Le plan 2D n\'a pas encore de murs';rebuild();if(fitIt)fitView()}
 $('houseB').onclick=()=>{M.showPlan=!M.showPlan;if(M.showPlan&&!buildHouse(readPlan())){M.showPlan=false;alert('Aucun mur dans le plan 2D. Dessinez d\'abord le plan (mode Bâtiment).');return}syncPlan(true)};
 addEventListener('storage',e=>{if(e.key=='planpro3d'&&/[?&]apercu=1/.test(location.search)){try{const o=JSON.parse(e.newValue||'null');if(o&&o.feats){M=o;M.showPlan=true;rebuild()}}catch(x){}return}if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M.showPlan)syncPlan(false)});
