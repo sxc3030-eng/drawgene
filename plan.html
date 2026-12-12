@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v48</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v49</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -499,6 +499,7 @@ function ctxMenu(ev,sp){const w=S2W(sp);if(pts.length){DGMenu.show(ev.clientX,ev
   const L=selEnts(),one=L.length==1?L[0]:null,g=L.length&&L[0].grp&&L.every(e=>e.grp==L[0].grp);
   const items=[];
   if(L.length){items.push({head:L.length>1?L.length+' éléments':(ENAME[one.type]||'Élément')+(one.name?' — '+one.name:'')},
+    ...(L.filter(x=>isShape(x)&&x.role!='trou').length?[{icon:'➕',label:L.filter(x=>isShape(x)&&x.role!='trou').length>1?'Créer ces pièces dans la bibliothèque':'Créer la pièce dans la bibliothèque',action:()=>L.filter(x=>isShape(x)&&x.role!='trou').forEach(creerPiece)},'-']:[]),
     {icon:'🗑',label:L.length>1?'Supprimer les '+L.length+' éléments':'Supprimer',key:'Suppr',danger:true,action:deleteSel},
     {icon:'✂',label:'Couper',key:'Ctrl+X',action:()=>{if(copySel2())deleteSel()}},{icon:'📋',label:'Copier',key:'Ctrl+C',action:copySel2},{icon:'⧉',label:'Dupliquer',key:'Ctrl+D',action:()=>{if(copySel2())paste2(null)}},{icon:'🧲',label:'Sélectionner les pièces reliées',action:()=>{const ids=linkedCluster(L);msel=ids;sel=null;if(msel.length==1){sel=msel[0];msel=[]}renderProps();draw();alertBox('🧲 '+ids.length+' pièce(s) reliée(s) sélectionnée(s) — glissez pour les déplacer ensemble')}});
     if(L.length>1&&!g)items.push({icon:'🧩',label:'Grouper',key:'Ctrl+G',action:groupSel});
