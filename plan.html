@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v43</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v44</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -917,7 +917,7 @@ fit();renderProps();
 (function(){const noms=S.ents.filter(e=>e.type=='room').map(e=>e.name);let vu=false;try{vu=localStorage.getItem('drawgene-ex-vu')==JSON.stringify(S.ents.length)}catch(e){}
   if(vu||!(noms.includes('Salon / Cuisine')&&noms.includes('Chambre principale')))return;
   const b=document.createElement('div');b.style.cssText='position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:300;background:#ffb020;color:#1b1d23;padding:10px 14px;border-radius:12px;font:600 14px system-ui;box-shadow:0 8px 28px #000a;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 24px)';
-  b.innerHTML='🏠 Ce plan, c\'est la maison d\'exemple. On l\'efface ?<button data-o style="background:#1b1d23;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit">🧹 Oui, effacer</button><button data-n style="background:transparent;border:1px solid #1b1d23;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit">Non, je la garde</button>';
+  b.innerHTML='🏠 Ce plan, c\'est la maison d\'exemple. On l\'efface ? <small style="font-weight:400">(vos pièces 3D restent)</small><button data-o style="background:#1b1d23;color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit">🧹 Oui, effacer</button><button data-n style="background:transparent;border:1px solid #1b1d23;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit">Non, je la garde</button>';
   b.onclick=e=>{if(e.target.dataset.o!=null){DGRecent.add('2d','Maison exemple',JSON.parse(JSON.stringify(S)));snap0();S.ents=S.ents.filter(x=>x.type=='dim'&&false);S.name='';sel=null;msel=[];changed();fit();b.remove()}
     if(e.target.dataset.n!=null){try{localStorage.setItem('drawgene-ex-vu',JSON.stringify(S.ents.length))}catch(x){}b.remove()}};document.body.append(b)})();
 </script>
