@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v46</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v47</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -193,7 +193,7 @@ function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.wi
 function bounds(){let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;const f=p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)};
   if(S.bg&&bgImg.naturalWidth){f({x:S.bg.x,y:S.bg.y});f({x:S.bg.x+S.bg.w,y:S.bg.y+S.bg.w*bgImg.naturalHeight/bgImg.naturalWidth})}
   S.ents.forEach(e=>{allPts(e).forEach(f);if(e.type=='circle'){f({x:e.c.x-e.r,y:e.c.y-e.r});f({x:e.c.x+e.r,y:e.c.y+e.r})}});return x0==1/0?null:{x0,y0,x1,y1}}
-function fit(){const r=cv.getBoundingClientRect(),b=bounds()||(S.mode=='bat'?{x0:0,y0:0,x1:12000,y1:9000}:{x0:0,y0:0,x1:200,y1:150});
+function fit(){const r=cv.getBoundingClientRect();let b=bounds();if(typeof VUE3D!='undefined'&&VUE3D.length&&S.show3d!==false){const v={x0:Math.min(...VUE3D.map(p=>p.x0)),y0:Math.min(...VUE3D.map(p=>p.y0)),x1:Math.max(...VUE3D.map(p=>p.x1)),y1:Math.max(...VUE3D.map(p=>p.y1))};b=b?{x0:Math.min(b.x0,v.x0),y0:Math.min(b.y0,v.y0),x1:Math.max(b.x1,v.x1),y1:Math.max(b.y1,v.y1)}:v}b=b||(S.mode=='bat'?{x0:0,y0:0,x1:12000,y1:9000}:{x0:0,y0:0,x1:200,y1:150});
   const w=Math.max(b.x1-b.x0,1),h=Math.max(b.y1-b.y0,1);view.s=Math.min(r.width/w,r.height/h)*.8;view.x=r.width/2-(b.x0+w/2)*view.s;view.y=r.height/2-(b.y0+h/2)*view.s;draw()}
 function gridStep(){const st=[.1,.5,1,5,10,50,100,500,1000,5000,10000];for(const s of st)if(s*view.s>=12)return s;return 10000}
 function allPts(e){if(e.pts)return e.pts;const r=[];['a','b','c','p'].forEach(k=>e[k]&&r.push(e[k]));return r}
@@ -260,7 +260,7 @@ function selectAll(){msel=S.ents.filter(e=>e.layer==S.curLayer&&layerVis(e.layer
 let boxS=null,rpan=null;
 // Les pièces 3D du même projet, vues de dessus (lecture seule ici : on les modifie dans la 3D)
 let VUE3D=[];function lireVue3D(){try{VUE3D=JSON.parse(localStorage.getItem('drawgene-vue3d')||'[]')}catch(e){VUE3D=[]}}lireVue3D();
-addEventListener('storage',e=>{if(e.key=='drawgene-vue3d'){lireVue3D();draw()}});
+addEventListener('storage',e=>{if(e.key=='drawgene-vue3d'){const avant=VUE3D.length;lireVue3D();if(!S.ents.length&&VUE3D.length&&!avant)fit();draw()}});
 function drawVue3D(){if(!VUE3D.length||S.show3d===false)return;ctx.save();VUE3D.forEach(p=>{const a=W2S({x:p.x0,y:p.y0}),b=W2S({x:p.x1,y:p.y1}),x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
   ctx.globalAlpha=.35;ctx.fillStyle=p.c;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeStyle=p.c;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);
   if(Math.max(w,h)>60){ctx.fillStyle='#fff';ctx.font='11px system-ui';const t='🧊 '+p.n;ctx.save();ctx.translate(x+w/2,y+h/2);if(h>w*1.5)ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,0,0);ctx.restore()}});ctx.restore()}
