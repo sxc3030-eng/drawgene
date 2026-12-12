@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v44</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v45</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -97,9 +97,9 @@ function NIV_HOOK(){['boxB','secB','wireB','edgeB','woodB','consB','cutlB','meas
 let M={feats:[],nid:1},sel=null,undoS=[],redoS=[];
 function snap(){undoS.push(JSON.stringify(M));if(undoS.length>80)undoS.shift();redoS=[]}
 // l'aperçu « 3D à côté » (dans la 2D) ne fait que REGARDER : il n'enregistre jamais (sinon sa vieille copie écrasait le projet)
-function save(){if(/[?&]apercu=1/.test(location.search))return;try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
+function save(){if(/[?&]apercu=1/.test(location.search)){clearTimeout(save.t);save.t=setTimeout(vueDessus,150);return}try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
 // vue de dessus des pièces 3D (une boîte par pièce), affichée dans le plan 2D du même projet
-function vueDessus(){if(/[?&]apercu=1/.test(location.search)||typeof group=='undefined')return;const P=new Map();
+function vueDessus(){if(typeof group=='undefined')return;const P=new Map();
   group.updateMatrixWorld(true);group.traverse(o=>{if(!o.isMesh||o.userData.comp==null)return;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
     const k=o.userData.comp;if(!P.has(k))P.set(k,{b:new THREE.Box3(),c:o.material.color.getHexString()});P.get(k).b.union(b)});
   const L=[...P].filter(([id])=>{const c=compOf(id);return !(c&&(c.src2d!=null||rootOf(c).src2d!=null))}).map(([id,v])=>{const c=compOf(id),R0=c&&rootOf(c);return{n:(R0&&R0!==c?R0.name+' › ':'')+(c?c.name:'Pièce'),x0:Math.round(v.b.min.x),y0:Math.round(v.b.min.z),x1:Math.round(v.b.max.x),y1:Math.round(v.b.max.z),z0:Math.round(v.b.min.y),z1:Math.round(v.b.max.y),c:'#'+v.c}});
