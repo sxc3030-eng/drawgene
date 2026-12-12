@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=66"></script><script src="store.js?v=66"></script><script src="recent.js?v=66"></script><script src="dossier.js?v=66"></script>
-<script src="update.js?v=66"></script>
+<script src="diag.js?v=67"></script><script src="store.js?v=67"></script><script src="recent.js?v=67"></script><script src="dossier.js?v=67"></script><script src="aligner.js?v=67"></script>
+<script src="update.js?v=67"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v66</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v67</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js?v=66"></script>
-<script src="lib.js?v=66"></script>
-<script src="panels.js?v=66"></script>
-<script src="cmenu.js?v=66"></script>
-<script src="assistant.js?v=66"></script>
+<script src="units.js?v=67"></script>
+<script src="lib.js?v=67"></script>
+<script src="panels.js?v=67"></script>
+<script src="cmenu.js?v=67"></script>
+<script src="assistant.js?v=67"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -573,8 +573,10 @@ function poserEn3D(it,C,src){let M3;try{M3=JSON.parse(localStorage.getItem('plan
   try{localStorage.setItem('planpro3d',JSON.stringify(M3))}catch(x){}}
 function renderProps(){const P=$('props'),e=byId(sel);
   if(SEL3.length&&sel==null&&!msel.length){const L=VUE3D.filter(p=>SEL3.includes(p.id));const E=t=>String(t).replace(/[&<>"]/g,'');
-    P.innerHTML='<h4>🧊 '+(L.length>1?L.length+' pièces 3D':'Pièce 3D')+'</h4>'+L.map(p=>'<p class="note"><b>'+E(p.n)+'</b><br>'+fmt(p.x1-p.x0)+' × '+fmt(p.y1-p.y0)+' (vu de dessus)</p>').join('')+'<p class="note">Glissez-la pour la déplacer. Elle bouge aussi dans la 3D.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="d3X">🗑 Retirer du projet</button><button id="d3O">🧊 Voir en 3D</button></div>';
-    $('d3X').onclick=()=>del3(SEL3);$('d3O').onclick=()=>location.href='modele3d.html';return}
+    P.innerHTML='<h4>🧊 '+(L.length>1?L.length+' pièces 3D':'Pièce 3D')+'</h4>'+L.map(p=>'<p class="note"><b>'+E(p.n)+'</b><br>'+fmt(p.x1-p.x0)+' × '+fmt(p.y1-p.y0)+' (vu de dessus)</p>').join('')+'<p class="note">Glissez-la pour la déplacer. Elle bouge aussi dans la 3D.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="d3X">🗑 Retirer du projet</button><button id="d3O">🧊 Voir en 3D</button>'+(L.length>1?'<button id="d3A">📐 Aligner ▾</button>':'')+'</div>'+(L.length<2?'<p class="note">Ctrl+clic sur d\'autres pièces pour les aligner ensemble.</p>':'');
+    $('d3X').onclick=()=>del3(SEL3);if($('d3A'))$('d3A').onclick=ev=>{const r=ev.target.getBoundingClientRect();DGMenu.show(r.left,r.bottom+4,DGAligner.MENU.map(([op,ic,lb])=>({icon:ic,label:lb,action:()=>{const v=op=='espacer'?DGAligner.demanderEspace():0;if(op=='espacer'&&!v)return;
+      const par={};VUE3D.filter(p=>SEL3.includes(p.id)).forEach(p=>{const q=par[p.id]||(par[p.id]={id:p.id,x0:1/0,x1:-1/0,y0:1/0,y1:-1/0});q.x0=Math.min(q.x0,p.x0);q.x1=Math.max(q.x1,p.x1);q.y0=Math.min(q.y0,p.y0);q.y1=Math.max(q.y1,p.y1)});
+      const D=DGAligner.calculer(Object.values(par),op,v);Object.entries(D).forEach(([id,m])=>{const k=isNaN(+id)?id:+id;if(m.dx||m.dy)move3([k],{x:m.dx,y:m.dy})});draw();alertBox('📐 '+lb+' : fait (aussi en 3D)')}})))};$('d3O').onclick=()=>location.href='modele3d.html';return}
   if(msel.length>1){P.innerHTML=`<h4>${msel.length} éléments sélectionnés</h4><div class="bk" style="display:flex;gap:6px;flex-wrap:wrap"><button id="msD">🗑 Supprimer</button><button id="msG">🧩 Grouper</button><button id="msC">📋 Copier</button></div><p class="note">Glissez un élément sélectionné pour tout déplacer. Flèches du clavier aussi. Clic droit pour plus d'options.</p>`;$('msD').onclick=deleteSel;$('msG').onclick=groupSel;$('msC').onclick=copySel2;return}
   if(!e){P.innerHTML=`<h4>Aucune sélection</h4><p class="note">Choisissez un outil à gauche et dessinez.<br><br><b>Astuces</b><br>• Pendant un tracé, tapez une longueur au clavier puis Entrée (ex: <code>3600</code>, <code>12'6</code>, <code>2.4m</code>, <code>3000&lt;90</code> = longueur à 90°).<br>• Rectangle : <code>1200,800</code>.<br>• Shift ou F8 = orthogonal. F9 = aimant grille.<br>• Molette/pincer = zoom, clic droit = terminer.</p>`;return}
   const F=[];const L=(lb,get,set,kind='len',opts)=>F.push({lb,get,set,kind,opts});
