@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js"></script><script src="recent.js"></script>
+<script src="diag.js"></script><script src="store.js"></script><script src="recent.js"></script>
 <script src="update.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
@@ -15,6 +15,7 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font:13px system-ui,
 #top{height:46px;display:flex;align-items:center;gap:5px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
 #top b{margin-right:6px;white-space:nowrap;font-size:14px}
 body.simple .adv{display:none!important}
+body.apercu #top,body.apercu .dgdock,body.apercu #asmBar,body.apercu .dgp.float,body.apercu #dgcomB,body.apercu #dgupd{display:none!important}body.apercu #main{height:100%!important}body.apercu #vbtn{top:30px!important}
 #top #nivB{border-color:#3dff8b88}
 #top .lia{background:linear-gradient(135deg,#ff6fbf,#7b4dff);border:0;color:#fff;font-weight:700;padding:6px 12px;border-radius:18px}#top .dgmb{font-weight:600}
 button,select,input,textarea{font:inherit;color:var(--txt)}
@@ -47,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v35</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v36</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -649,7 +650,7 @@ function buildHouse(P){const walls=P&&P.ents?P.ents.filter(e=>e.type=='wall'):[]
     const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:r.floor=='ceramique'?0xdddddd:r.floor=='beton'?0xa0a0a0:0xb08a5a,roughness:.8}));me.userData.house=true;H.add(me)});return H}
 function syncPlan(fitIt){const P=readPlan();house=M.showPlan?buildHouse(P):null;$('houseB').classList.toggle('on',!!house);$('houseB').textContent=house?'🏠 Masquer le plan 2D en 3D':'🏠 Afficher le plan 2D en 3D';if(M.showPlan&&!house&&fitIt!==false)$('info').textContent='🏠 Le plan 2D n\'a pas encore de murs';rebuild();if(fitIt)fitView()}
 $('houseB').onclick=()=>{M.showPlan=!M.showPlan;if(M.showPlan&&!buildHouse(readPlan())){M.showPlan=false;alert('Aucun mur dans le plan 2D. Dessinez d\'abord le plan (mode Bâtiment).');return}syncPlan(true)};
-addEventListener('storage',e=>{if(e.key=='planpro'&&M.showPlan)syncPlan(false)});
+addEventListener('storage',e=>{if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M.showPlan)syncPlan(false)});
 
 // ---------- Fichiers ----------
@@ -678,7 +679,7 @@ if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(p.files&&p.files
 view.addEventListener('dragover',e=>e.preventDefault());
 view.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
   if(/\.(step|stp|iges|igs|stl|obj|brep)$/i.test(f.name)){importFile(f).then(()=>{rebuild();fitView()}).catch(x=>alert(f.name+' : '+x.message));return}f.text().then(t=>openText(t,f.name))});
-$('newB').onclick=()=>{if(!confirm('Nouveau projet ? Ce qui est à l\'écran sera rangé dans 📂 Ouvrir → projets récents.'))return;DGRecent.garderCourant();snap();M={feats:[],nid:1,comps:[]};sel=null;selSet=[];house=null;imports.length=0;$('clrM').click();lastPaste=null;sugDismiss=null;rebuild();fitView()};
+$('newB').onclick=()=>{if(!confirm('Nouveau projet (plan 2D et 3D) ? Le projet actuel sera rangé dans 📂 Ouvrir → projets récents.'))return;DGRecent.garderCourant();try{const p=JSON.parse(localStorage.getItem('planpro')||'{}');p.ents=[];p.name='';localStorage.setItem('planpro',JSON.stringify(p))}catch(e){}snap();M={feats:[],nid:1,comps:[],showPlan:true};sel=null;selSet=[];house=null;imports.length=0;$('clrM').click();lastPaste=null;sugDismiss=null;rebuild();fitView()};
 $('undoB').onclick=()=>{if(!undoS.length)return;redoS.push(JSON.stringify(M));M=JSON.parse(undoS.pop());rebuild()};
 $('redoB').onclick=()=>{if(!redoS.length)return;undoS.push(JSON.stringify(M));M=JSON.parse(redoS.pop());rebuild()};
 $('pngB').onclick=()=>{R.render(scene,cam);download('piece.png',R.domElement.toDataURL('image/png'))};
@@ -936,7 +937,7 @@ $('consB').onclick=()=>dlg?fermer(false):act.cont();
 addEventListener('keydown',e=>{if(e.key=='Escape'&&dlg)fermer(!!0)},true);
 window.ASM={act,ouvrir,fermer,ids};maj();
 })();
-resize();M.showPlan=false;syncPlan(true);
+resize();if(M.showPlan!==false)M.showPlan=true;const APERCU=/[?&]apercu=1/.test(location.search);if(APERCU)document.body.classList.add('apercu');syncPlan(true);
 </script>
 </body>
 </html>

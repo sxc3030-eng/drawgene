@@ -1,8 +1,11 @@
 // drawGene — bibliothèque de pièces partagée (2D et 3D), glisser-déposer
 (function(){
 const KEY='drawgene-lib';
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function store(l){try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){alert('Bibliothèque pleine : supprimez des pièces inutilisées ou exportez la bibliothèque.');return false}}
+// copie en mémoire + IndexedDB (store.js) : la bibliothèque ne dépend plus seulement de localStorage, qui peut déborder ou se vider
+let MEM=null;
+function load(){if(MEM)return MEM;try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function store(l){MEM=l;window.DGStore&&DGStore.put(KEY,l);try{localStorage.setItem(KEY,JSON.stringify(l))}catch(e){/* localStorage plein : IndexedDB garde tout */}return true}
+addEventListener('dgstore',e=>{if(e.detail.key==KEY){MEM=e.detail.value;listeners.forEach(f=>f())}});
 const listeners=[];
 const DGLib={
   list:load,

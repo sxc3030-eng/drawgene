@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js"></script><script src="recent.js"></script>
+<script src="diag.js"></script><script src="store.js"></script><script src="recent.js"></script>
 <script src="update.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v35</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v36</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -66,7 +66,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </div>
 <div id="main">
   <div id="tools"></div>
-  <div id="stage"><div id="ltabs"></div><canvas id="cv"></canvas><div id="help"></div><div id="entry"></div></div>
+  <div id="v3d" hidden style="position:fixed;right:10px;bottom:40px;width:38%;height:45%;min-width:260px;min-height:200px;z-index:8;border:2px solid #3d8bff;border-radius:10px;overflow:hidden;resize:both;background:#14161b;box-shadow:0 8px 30px #000a"><div style="position:absolute;top:4px;left:6px;z-index:2;font:600 12px system-ui;color:#7fb2ff;background:#14161bcc;padding:2px 6px;border-radius:6px">🧊 3D en direct</div><button id="v3dX" title="Fermer" style="position:absolute;top:4px;right:4px;z-index:2">✕</button><iframe id="v3dF" style="width:100%;height:100%;border:0"></iframe></div><div id="stage"><div id="ltabs"></div><canvas id="cv"></canvas><div id="help"></div><div id="entry"></div></div>
   <div id="side">
     <div id="tabs"><button data-p="props" class="on">Propriétés</button><button data-p="mat">Matériaux</button><button data-p="cfg">Réglages</button></div>
     <div class="pane on" id="props"></div>
@@ -723,7 +723,7 @@ function insertLib(it,cx,cy){const d=it.data;if(!d||!d.ents||!d.ents.length)retu
   const ox=w.x-(x0+x1)/2,oy=w.y-(y0+y1)/2,g='g'+Date.now().toString(36);snap0();if(d.mode&&d.mode!=S.mode&&!S.ents.length)setMode(d.mode);let last;
   d.ents.forEach(o=>{const c=JSON.parse(JSON.stringify(o));delete c.id;c.layer=S.curLayer;c.grp=g;c.grpName=it.name;translate(c,ox,oy);last=add(c)});
   attachOpenings();sel=last.id;setTool('select');changed();alertBox('🧩 « '+it.name+' » ajouté — glissez-le pour le placer')}
-$('newB').onclick=()=>{if(!confirm('Nouveau plan ? Le dessin actuel sera rangé dans 📂 Ouvrir → projets récents.'))return;DGRecent.garderCourant();snap0();S.ents=[];S.name='';sel=null;changed();fit()};
+$('newB').onclick=()=>{if(!confirm('Nouveau projet (plan 2D et 3D) ? Le projet actuel sera rangé dans 📂 Ouvrir → projets récents.'))return;DGRecent.garderCourant();try{localStorage.setItem('planpro3d',JSON.stringify({feats:[],nid:1,comps:[],showPlan:true}))}catch(e){}snap0();S.ents=[];S.name='';sel=null;changed();fit()};
 let printing=false;
 $('pngB').onclick=()=>{printing=true;draw();download('plan.png',cv.toDataURL('image/png'));printing=false;draw()};
 $('printB').onclick=()=>{printing=true;draw();setTimeout(()=>{print();printing=false;draw()},50)};
@@ -894,6 +894,9 @@ const aiBox=DGAssist.mount('2d',AITOOLS,drawingSummary,{'Sélection':tb('select'
 const WM=DGPanels.init('2d',$('main'),$('stage'),[{id:'tools',title:'Outils',el:$('tools'),dock:'left',w:64},{id:'side',title:'Propriétés',el:$('side'),dock:'right',w:300,weight:1.7},{id:'lib',title:'📚 Bibliothèque',el:libBox,dock:'right',w:300,weight:1},{id:'lia',title:'👩 Lia — votre assistante',el:aiBox,hideMin:true,dock:'float',x:Math.max(80,innerWidth-310-360),y:Math.max(60,innerHeight-Math.min(470,innerHeight-110)-12),w:350,h:Math.min(470,innerHeight-110)}]);
 // mode simple : Lia démarre repliée (le bouton 👩 Lia l'ouvre) pour ne pas cacher le dessin
 if(typeof SIMPLE!='undefined'&&SIMPLE&&WM.panels.lia&&!WM.panels.lia.hidden){WM.panels.lia.min=true;WM.layout()}
+{const vb=document.createElement('button');vb.id='v3dB';vb.textContent='🧊 3D à côté';vb.title='Voir le projet en 3D pendant que vous dessinez en 2D';const V=$('v3d');
+  const tg=on=>{V.hidden=!on;vb.classList.toggle('on',on);if(on&&!$('v3dF').src)$('v3dF').src='modele3d.html?apercu=1';try{localStorage.setItem('drawgene-v3d',on?'1':'0')}catch(e){}};vb.onclick=()=>tg(V.hidden);$('v3dX').onclick=()=>tg(false);
+  $('tbEnd').parentNode.insertBefore(vb,$('tbEnd'));let on0=true;try{on0=localStorage.getItem('drawgene-v3d')!='0'}catch(e){}setTimeout(()=>tg(on0),300)}
 {const nb=document.createElement('button');nb.textContent='📄 Nouveau';nb.title='Nouveau plan vide (efface le dessin à l\'écran)';nb.onclick=()=>$('newB').click();$('tbEnd').parentNode.insertBefore(nb,$('tbEnd'));const ob=document.createElement('button');ob.textContent='📂 Ouvrir';ob.title='Projets récents, ou un fichier de l\'ordinateur';ob.onclick=()=>$('openB').click();$('tbEnd').parentNode.insertBefore(ob,$('tbEnd'))}
 DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, exporter',['newB','openB','saveB','-','dosB','printB','pngB','dxfB','dxfI','csvB','-','photoB'],$('tbEnd'));
 const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','to3dB','winB','panelB'],$('tbEnd'));

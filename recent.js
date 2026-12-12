@@ -1,8 +1,9 @@
 // drawGene — projets récents : les derniers plans 2D et projets 3D, rouverts en un clic (gardés sur cet ordinateur)
 (function(){
 const KEY='drawgene-recents',MAX=12;
-const lire=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
-function ecrire(l){l=l.slice(0,MAX);for(;;){try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){if(l.length<=1)return false;l=l.slice(0,-1)}}}
+const lire=()=>{if(MEM)return MEM;try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
+let MEM=null;addEventListener('dgstore',e=>{if(e.detail.key==KEY)MEM=e.detail.value});
+function ecrire(l){l=l.slice(0,MAX);MEM=l;window.DGStore&&DGStore.put(KEY,l);for(;;){try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){if(l.length<=1)return false;l=l.slice(0,-1)}}}
 const vide=(kind,d)=>!d||(kind=='2d'?!(d.ents&&d.ents.length):!(d.feats&&d.feats.length));
 // ajoute ou met à jour (même type + même nom) ; le plus récent en premier
 function add(kind,name,data){if(vide(kind,data))return;name=String(name||'').trim()||'Sans nom — '+new Date().toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'short'});
