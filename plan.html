@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v45</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v46</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -913,10 +913,7 @@ const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','to3dB
 $('winB').onclick=()=>WM.menu(plusB);applyNiveau();$('aiB').onclick=()=>{const p=WM.panels.lia;if(p.hidden||p.min){p.hidden=false;p.min=false;WM.layout();DGAssist.focus()}else{p.min=true;WM.layout()}};$('panelB').onclick=()=>WM.toggleDock('right');
 setMode(S.mode);renderCfg();resize();S.ents.forEach(e=>{if(e.id>=nid)nid=e.id+1});
 fit();renderProps();
-// la maison d'exemple restée dans le plan : effacée toute seule (copie gardée dans 📂 Ouvrir → récents) ; les pièces 3D ne bougent pas
-(function(){const noms=S.ents.filter(e=>e.type=='room').map(e=>e.name);if(!(noms.includes('Salon / Cuisine')&&noms.includes('Chambre principale')))return;
-  DGRecent.add('2d','Maison exemple',JSON.parse(JSON.stringify(S)));S.ents=S.ents.filter(e=>!['wall','door','window','room','dim'].includes(e.type));sel=null;msel=[];changed();fit();
-  alertBox('🧹 La maison d\'exemple a été retirée du plan (copie dans 📂 Ouvrir). Vos pièces 3D sont intactes.')})();
+// (la maison d'exemple est retirée par recent.js avant la lecture du plan)
 </script>
 </body>
 </html>

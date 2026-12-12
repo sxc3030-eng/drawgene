@@ -9,8 +9,12 @@ const vide=(kind,d)=>!d||(kind=='projet'?vide('2d',d.plan)&&vide('3d',d.model):k
 const lit=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 function courant(){const plan=lit('planpro'),model=lit('planpro3d');return{name:(plan&&plan.name)||(model&&model.name)||'',plan,model}}
 function projet(name){const c=courant();if(name){if(c.plan)c.plan.name=name;if(c.model)c.model.name=name;try{c.plan&&localStorage.setItem('planpro',JSON.stringify(c.plan));c.model&&localStorage.setItem('planpro3d',JSON.stringify(c.model))}catch(e){}}add('projet',name||c.name,{plan:c.plan,model:c.model})}
+// la maison d'exemple (Salon / Cuisine, Chambre principale…) n'appartient à aucun projet : on la retire du plan
+function estExemple(P){const n=(P&&P.ents||[]).filter(e=>e.type=='room').map(e=>e.name);return n.includes('Salon / Cuisine')||n.includes('Chambre principale')}
+function sansMaison(P){if(!estExemple(P))return false;add('2d','Maison exemple',JSON.parse(JSON.stringify(P)));P.ents=P.ents.filter(e=>!['wall','door','window','room','dim'].includes(e.type));return true}
+function nettoyer(){try{const P=JSON.parse(localStorage.getItem('planpro')||'null');if(P&&sansMaison(P)){localStorage.setItem('planpro',JSON.stringify(P));return true}}catch(e){}return false}
 function fichier(){const c=courant();return{drawgene:'projet',name:c.name,plan:c.plan,model:c.model}}
-function charger(o){window.DG_CHARGE=true;try{localStorage.setItem('planpro',JSON.stringify(o.plan||{ents:[]}));localStorage.setItem('planpro3d',JSON.stringify(o.model||{feats:[],nid:1,comps:[]}));localStorage.removeItem('drawgene-vue3d')}catch(e){alert('Impossible d\'ouvrir ce projet (mémoire pleine).');return false}return true}
+function charger(o){window.DG_CHARGE=true;if(o.plan)sansMaison(o.plan);try{localStorage.setItem('planpro',JSON.stringify(o.plan||{ents:[]}));localStorage.setItem('planpro3d',JSON.stringify(o.model||{feats:[],nid:1,comps:[]}));localStorage.removeItem('drawgene-vue3d')}catch(e){alert('Impossible d\'ouvrir ce projet (mémoire pleine).');return false}return true}
 // ajoute ou met à jour (même type + même nom) ; le plus récent en premier
 function add(kind,name,data){if(vide(kind,data))return;name=String(name||'').trim()||'Sans nom — '+new Date().toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'short'});
   const l=lire().filter(r=>!(r.kind==kind&&r.name==name));l.unshift({kind,name,t:Date.now(),data});ecrire(l)}
@@ -42,5 +46,7 @@ function fenetre(ouvrirFichier){const old=document.getElementById('dgrec');if(ol
     if(e.target.closest('[data-f]')){w.remove();ouvrirFichier&&ouvrirFichier()}};
   addEventListener('keydown',function k(e){if(e.key=='Escape'){w.remove();removeEventListener('keydown',k,true)}},true);
   document.body.append(w)}
-window.DGRecent={add,lire,ouvrir,fenetre,garderCourant,projet,fichier,charger,courant};
+window.DGRecent={add,lire,ouvrir,fenetre,garderCourant,projet,fichier,charger,courant,nettoyer,estExemple};
+// dès le chargement de la page (2D ou 3D), avant que le plan soit lu
+nettoyer();
 })();
