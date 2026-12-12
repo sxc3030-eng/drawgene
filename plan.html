@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js"></script><script src="store.js"></script><script src="recent.js"></script>
-<script src="update.js"></script>
+<script src="diag.js?v=53"></script><script src="store.js?v=53"></script><script src="recent.js?v=53"></script><script src="dossier.js?v=53"></script>
+<script src="update.js?v=53"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v52</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v53</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js"></script>
-<script src="lib.js"></script>
-<script src="panels.js"></script>
-<script src="cmenu.js"></script>
-<script src="assistant.js"></script>
+<script src="units.js?v=53"></script>
+<script src="lib.js?v=53"></script>
+<script src="panels.js?v=53"></script>
+<script src="cmenu.js?v=53"></script>
+<script src="assistant.js?v=53"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -539,7 +539,8 @@ const ep=+(e.ep??epDefaut())||10,mat=e.mat||matDefaut(),C=shapeCenter(e),r=v=>Ma
   g.fillStyle='rgba(255,255,255,.25)';face([P2(0,0,dz),P2(W0,0,dz),P2(W0,H0,dz),P2(0,H0,dz)],'rgba(255,255,255,.18)');
   const it=DGLib.add({kind:'3d',name:nom,sub:'prt',data:{feats,comps:[],nid:n+1,name:nom},thumb:cv2.toDataURL('image/png')});
   poserEn3D(it,C,e.id);
-  alertBox('✔ « '+nom+' » est dans la bibliothèque et posée dans l\'assemblage 3D (même place que le dessin).')}
+  alertBox('✔ « '+nom+' » est dans la bibliothèque et posée dans l\'assemblage 3D (même place que le dessin).');
+  DGDossier.enregistrer(it).then(d=>{if(d)alertBox('✔ « '+nom+' » : bibliothèque + assemblage 3D + fichier dans le dossier « '+d+' »')})}
 // ajoute une pièce de bibliothèque à l'assemblage 3D du projet (une seule fois par forme dessinée)
 function poserEn3D(it,C,src){let M3;try{M3=JSON.parse(localStorage.getItem('planpro3d')||'null')}catch(x){}if(!M3||!M3.feats)M3={feats:[],nid:1,comps:[]};M3.comps=M3.comps||[];
   if(src!=null){const old=M3.comps.find(c=>c.src2d==src);if(old){const ids=new Set([old.id]);M3.feats=M3.feats.filter(f=>!ids.has(f.comp));M3.comps=M3.comps.filter(c=>c!==old)}}
@@ -751,6 +752,7 @@ $('openB').onclick=()=>DGRecent.fenetre(()=>$('file').click());
 // le projet en cours (s'il a un nom) reste à jour dans les récents
 addEventListener('pagehide',()=>{if(window.DG_CHARGE)return;save();if(S.name)DGRecent.projet(S.name)});
 function openText(t,fname){let o;try{o=JSON.parse(t)}catch(err){alert('Ce fichier n\'est pas un dessin drawGene.');return}
+  if(o.drawgene=='piece'&&o.item){DGLib.add(o.item);alert('🧩 « '+o.item.name+' » ajoutée à la bibliothèque.');return}
   if(o.drawgene=='projet'){DGRecent.garderCourant();if(!o.name&&fname)o.name=fname.replace(/\.(drawgene|json)$/i,'');if(DGRecent.charger(o)){DGRecent.add('projet',o.name,{plan:o.plan,model:o.model});location.href='plan.html?r='+Date.now()}return}
   if(o.feats){DGRecent.garderCourant();DGRecent.add('3d',o.name||(fname||'').replace(/\.(drawgene|json)$/i,''),o);try{localStorage.setItem('planpro3d',JSON.stringify(o))}catch(e){}location.href='modele3d.html';return}
   if(!o.ents){alert('Ce fichier n\'est pas un dessin drawGene.');return}

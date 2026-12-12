@@ -38,7 +38,7 @@ const DGLib={
     let collapsed=false;try{collapsed=localStorage.getItem('dglib-min-'+kind)=='1'}catch(e){}
     box.innerHTML=`<header><b>📚 Bibliothèque</b><span class="cnt"></span><button class="tg" title="Réduire / agrandir">▾</button></header>
 <div class="dgb"><input class="q" placeholder="Rechercher une pièce…"><div class="dggrid"></div>
-<div style="display:flex;gap:6px;padding:0 8px 8px"><button class="ex">Exporter</button><button class="im">Importer</button><input type="file" class="imf" accept=".drawgenelib,.json" hidden style="display:none"></div></div>`;
+<div style="display:flex;gap:6px;padding:0 8px 8px"><button class="ex">Exporter</button><button class="im">Importer</button><button class="dos" title="Choisir le dossier de l'ordinateur où ranger les pièces, et y relire les pièces">📁 Dossier</button><input type="file" class="imf" accept=".drawgenelib,.json" hidden style="display:none"></div></div>`;
     host.append(box);
     const grid=box.querySelector('.dggrid'),q=box.querySelector('.q');
     const setMin=v=>{collapsed=v;box.classList.toggle('min',v);box.querySelector('.tg').textContent=v?'▴':'▾';try{localStorage.setItem('dglib-min-'+kind,v?'1':'0')}catch(e){}};
@@ -61,6 +61,7 @@ const DGLib={
         if(!moved){onDrop(it,r.left+r.width/2,r.top+r.height/2);return}
         const over=document.elementFromPoint(ev.clientX,ev.clientY);if(over&&(over==dropTarget||dropTarget.contains(over))&&!box.contains(over))onDrop(it,ev.clientX,ev.clientY)};
       addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+    {const d=box.querySelector('.dos');if(d)d.onclick=async()=>{if(!window.DGDossier||!DGDossier.ok()){alert('Utilisez Chrome ou Edge pour ranger les pièces dans un dossier.');return}const n=await DGDossier.changer();if(!n)return;const k=await DGDossier.relire();render();alert('📁 Dossier « '+n+' » choisi. Les nouvelles pièces y seront enregistrées.'+(k?'\n'+k+' pièce(s) relue(s) depuis ce dossier.':''))}}
     q.oninput=render;DGLib.onChange(render);addEventListener('storage',e=>{if(e.key==KEY)render()});render();return box}
 };
 window.DGLib=DGLib;
