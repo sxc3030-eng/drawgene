@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v41</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v42</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
   <span class="sep"></span>
   <button id="woodB">🪵 Bois</button><button id="consB">🔗 Contrainte</button><button id="cutlB">📋 Liste de coupe</button><button id="lockAll">🔓 Assemblage</button><button id="colB">🎨 Couleurs par pièce</button>
   <span class="sep"></span>
-  <button id="repB">🩺 Rapport de problème</button><button id="sugB">💡 Suggestions de la suite (activer / désactiver)</button><button id="exBr">⚙️ Exemple : bride en acier</button><button id="exCh">🪵 Exemple : charpente 4 murs</button><button id="houseB">🏠 Maison 3D depuis le plan</button>
+  <button id="repB">🩺 Rapport de problème</button><button id="sugB">💡 Suggestions de la suite (activer / désactiver)</button><button id="exBr">⚙️ Exemple : bride en acier</button><button id="exCh">🪵 Exemple : charpente 4 murs</button><button id="houseB">🏠 Maison 3D depuis le plan</button><button id="effM">🧹 Effacer la maison du plan</button>
   <button id="undoB" title="Annuler (Ctrl+Z)">↶</button><button id="redoB" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
   <span id="tbEnd"></span><button id="newB">📄 Nouveau</button><button id="saveB">💾 Enregistrer</button><button id="openB">📂 Ouvrir</button><button id="impB">📥 Importer STEP / IGES / STL / OBJ</button><button id="stlB">⬇ Exporter STL (impression 3D)</button><button id="objB">⬇ Exporter OBJ</button><button id="pngB">🖼 Exporter une image PNG</button><button id="dosB">📄 Dossier complet (vue + matériaux)</button>
   <button id="winB">🪟 Fenêtres…</button><button id="treeT">◧ Panneau de gauche</button><button id="propT">◨ Panneau de droite</button>
@@ -96,7 +96,8 @@ function NIV_HOOK(){['boxB','secB','wireB','edgeB','woodB','consB','cutlB','meas
 // ---------- Modèle paramétrique ----------
 let M={feats:[],nid:1},sel=null,undoS=[],redoS=[];
 function snap(){undoS.push(JSON.stringify(M));if(undoS.length>80)undoS.shift();redoS=[]}
-function save(){try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
+// l'aperçu « 3D à côté » (dans la 2D) ne fait que REGARDER : il n'enregistre jamais (sinon sa vieille copie écrasait le projet)
+function save(){if(/[?&]apercu=1/.test(location.search))return;try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
 // vue de dessus des pièces 3D (une boîte par pièce), affichée dans le plan 2D du même projet
 function vueDessus(){if(/[?&]apercu=1/.test(location.search)||typeof group=='undefined')return;const P=new Map();
   group.updateMatrixWorld(true);group.traverse(o=>{if(!o.isMesh||o.userData.comp==null)return;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
@@ -581,7 +582,7 @@ function unlockAll(){snap();M.locked=false;comps().forEach(c=>c.locked=false);re
 function unlockChain(c){snap();M.locked=false;let x=c;while(x){x.locked=false;x=x.parent!=null?compOf(x.parent):null}descIds(c).forEach(id=>{const k=compOf(id);if(k)k.locked=false});rebuild();$('info').textContent='🔓 « '+c.name+' » déverrouillé'}
 function ctx3(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r),cam);
   {const hh=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh).sort(NH);const o0=hh.length?hh[0].object:null;
-   if(o0&&o0.userData.house){sel='house';rebuild();DGMenu.show(e.clientX,e.clientY,[{head:'Maison du plan 2D'},{icon:'←',label:'Ouvrir le plan 2D pour la modifier',action:()=>location.href='plan.html'},{icon:'🙈',label:'Masquer le plan en 3D',action:()=>{M.showPlan=false;sel=null;syncPlan(false)}},'-',{icon:'⛶',label:'Ajuster la vue',action:fitView}]);return}
+   if(o0&&o0.userData.house){sel='house';rebuild();DGMenu.show(e.clientX,e.clientY,[{head:'Maison du plan 2D'},{icon:'←',label:'Ouvrir le plan 2D pour la modifier',action:()=>location.href='plan.html'},{icon:'🙈',label:'Masquer le plan en 3D',action:()=>{M.showPlan=false;sel=null;syncPlan(false)}},'-',{icon:'🧹',label:'Effacer la maison du plan (vos pièces 3D restent)',danger:true,action:effacerMaison},'-',{icon:'⛶',label:'Ajuster la vue',action:fitView}]);return}
    if(o0&&o0.userData.imp!=null){const ii=o0.userData.imp;sel='imp'+ii;rebuild();DGMenu.show(e.clientX,e.clientY,[{head:imports[ii].name},{icon:'🗑',label:'Supprimer l\'import',danger:true,action:()=>{imports.splice(ii,1);sel=null;rebuild()}},{icon:'⛶',label:'Ajuster la vue',action:fitView}]);return}}const h=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh&&x.object.userData.id);
   const o=h.length?h[0].object:null,f=o?fid(o.userData.id):null,C=o&&o.userData.comp?compOf(o.userData.comp):null,RT=C?rootOf(C):null,items=[];
   const hasClip=!!(clip||(()=>{try{return localStorage.getItem('drawgene-clip')}catch(x){}})());
@@ -693,9 +694,14 @@ function buildHouse(P){const walls=P&&P.ents?P.ents.filter(e=>e.type=='wall'):[]
     let s=0;ops.forEach(o=>{piece(s,o.s0,0,wh);piece(o.s0,o.s1,0,o.sill);piece(o.s0,o.s1,o.sill+o.h,wh);if(o.win)piece(o.s0,o.s1,o.sill,o.sill+o.h,om,20);else piece(o.s0+10,o.s1-10,0,o.h-5,dm,40);s=Math.max(s,o.s1)});piece(s,L,0,wh)});
   P.ents.filter(e=>e.type=='room'&&e.pts&&e.pts.length>2).forEach(r=>{const S=new THREE.Shape(r.pts.map(p=>new THREE.Vector2(p.x,-p.y)));const g=new THREE.ExtrudeGeometry(S,{depth:20,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,-20,0);
     const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:r.floor=='ceramique'?0xdddddd:r.floor=='beton'?0xa0a0a0:0xb08a5a,roughness:.8}));me.userData.house=true;H.add(me)});{const MC=buildMec(P);if(MC)H.add(MC)}return H}
+// efface murs, portes, fenêtres et pièces du plan 2D ; une copie du projet va d'abord dans 📂 Ouvrir → récents
+function effacerMaison(){if(!confirm('Effacer la maison du plan 2D ?\nVos pièces 3D ne sont pas touchées.\nUne copie du projet complet est gardée dans 📂 Ouvrir → récents.'))return;
+  DGRecent.add('projet',(readPlan()||{}).name?((readPlan().name)+' (avant effacement)'):'Avant effacement de la maison',{plan:readPlan(),model:JSON.parse(JSON.stringify(M))});
+  try{const P=readPlan()||{ents:[]};P.ents=(P.ents||[]).filter(e=>!['wall','door','window','room','dim'].includes(e.type));localStorage.setItem('planpro',JSON.stringify(P))}catch(e){}
+  sel=null;syncPlan(false);$('info').textContent='🧹 Maison effacée du plan (copie dans 📂 Ouvrir → récents)'}
 function syncPlan(fitIt){const P=readPlan();house=M.showPlan?buildHouse(P):null;$('houseB').classList.toggle('on',!!house);$('houseB').textContent=house?'🏠 Masquer le plan 2D en 3D':'🏠 Afficher le plan 2D en 3D';if(M.showPlan&&!house&&fitIt!==false)$('info').textContent='🏠 Le plan 2D n\'a pas encore de murs';rebuild();if(fitIt)fitView()}
 $('houseB').onclick=()=>{M.showPlan=!M.showPlan;if(M.showPlan&&!buildHouse(readPlan())){M.showPlan=false;alert('Aucun mur dans le plan 2D. Dessinez d\'abord le plan (mode Bâtiment).');return}syncPlan(true)};
-addEventListener('storage',e=>{if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
+addEventListener('storage',e=>{if(e.key=='planpro3d'&&/[?&]apercu=1/.test(location.search)){try{const o=JSON.parse(e.newValue||'null');if(o&&o.feats){M=o;M.showPlan=true;rebuild()}}catch(x){}return}if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M.showPlan)syncPlan(false)});
 
 // ---------- Fichiers ----------
@@ -752,7 +758,7 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
     const st=(M.step||1)*(e.shiftKey?10:1);snap();roots.forEach(r=>{if(e.altKey&&mv[1]==0){r.ry=((r.ry||0)+(mv[0]+mv[2]>0?90:-90)+360)%360}else{r.x=(r.x||0)+mv[0]*st;r.y=(r.y||0)+mv[1]*st;r.z=(r.z||0)+mv[2]*st}});rebuild()}});
 function setTM(m){tc.setMode(m);$('tmB').textContent=m=='rotate'?'⟳ Tourner':'✥ Déplacer'}
 $('tmB').onclick=()=>setTM(tc.getMode()=='translate'?'rotate':'translate');
-$('lockAll').onclick=()=>{snap();M.locked=!M.locked;rebuild()};$('colB').onclick=()=>{M.colAuto=M.colAuto===false;rebuild();$('info').textContent=M.colAuto===false?'🎨 Couleurs du matériau':'🎨 Une couleur par pièce'};$('unlB').onclick=unlockAll;
+$('effM').onclick=effacerMaison;$('lockAll').onclick=()=>{snap();M.locked=!M.locked;rebuild()};$('colB').onclick=()=>{M.colAuto=M.colAuto===false;rebuild();$('info').textContent=M.colAuto===false?'🎨 Couleurs du matériau':'🎨 Une couleur par pièce'};$('unlB').onclick=unlockAll;
 // ---------- Vue en coupe ----------
 function updSec(){const b=bbox(),ax=$('secA').value.toLowerCase(),t=+$('secR').value/1000,v=b.min[ax]+(b.max[ax]-b.min[ax])*t,n=new THREE.Vector3(ax=='x'?1:0,ax=='y'?1:0,ax=='z'?1:0);
   secPlane.setFromNormalAndCoplanarPoint(secFlip?n:n.clone().negate(),new THREE.Vector3(ax=='x'?v:0,ax=='y'?v:0,ax=='z'?v:0))}
@@ -923,7 +929,7 @@ $('exCh').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel
 DGMenu.group('✏ Créer ▾','Extrusion, révolution, trou, enlèvement',['fExt','fRev','fHole','fCut'],$('tbCreate')).classList.add('adv');
 {const nb=document.createElement('button');nb.textContent='📄 Nouveau';nb.title='Nouveau projet 3D vide (efface tout ce qui est à l\'écran)';nb.onclick=()=>$('newB').click();$('tbEnd').parentNode.insertBefore(nb,$('tbEnd'));const ob=document.createElement('button');ob.textContent='📂 Ouvrir';ob.title='Projets récents, ou un fichier de l\'ordinateur';ob.onclick=()=>$('openB').click();$('tbEnd').parentNode.insertBefore(ob,$('tbEnd'))}
 DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, importer, exporter',['newB','openB','saveB','-','dosB','impB','stlB','objB','pngB'],$('tbEnd'));
-const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','exCh','exBr','houseB','lockAll','colB','winB','treeT','propT'],$('tbEnd'));
+const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','exCh','exBr','houseB','effM','lockAll','colB','winB','treeT','propT'],$('tbEnd'));
 $('winB').onclick=()=>WM.menu(plusB);applyNiveau();$('aiB').onclick=()=>{const p=WM.panels.lia;if(p.hidden||p.min){p.hidden=false;p.min=false;WM.layout();DGAssist.focus()}else{p.min=true;WM.layout()}};$('treeT').onclick=()=>WM.toggleDock('left');$('propT').onclick=()=>WM.toggleDock('right');
 
 // ---------- Ruban « Assembler » (façon logiciels de CAO pro) : placer, contraindre, déplacer, fixer, grouper ----------
