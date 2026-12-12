@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v51</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v52</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -499,7 +499,7 @@ function ctxMenu(ev,sp){const w=S2W(sp);if(pts.length){DGMenu.show(ev.clientX,ev
   const L=selEnts(),one=L.length==1?L[0]:null,g=L.length&&L[0].grp&&L.every(e=>e.grp==L[0].grp);
   const items=[];
   if(L.length){items.push({head:L.length>1?L.length+' éléments':(ENAME[one.type]||'Élément')+(one.name?' — '+one.name:'')},
-    ...(L.filter(x=>isShape(x)&&x.role!='trou').length?[{icon:'➕',label:L.filter(x=>isShape(x)&&x.role!='trou').length>1?'Créer ces pièces dans la bibliothèque':'Créer la pièce dans la bibliothèque',action:()=>L.filter(x=>isShape(x)&&x.role!='trou').forEach(creerPiece)},'-']:[]),
+    ...(L.filter(x=>(isShape(x)&&x.role!='trou')||x.type=='wall').length?[{icon:'➕',label:L.filter(x=>(isShape(x)&&x.role!='trou')||x.type=='wall').length>1?'Créer ces pièces dans la bibliothèque':'Créer la pièce dans la bibliothèque',action:()=>L.filter(x=>(isShape(x)&&x.role!='trou')||x.type=='wall').forEach(creerPiece)},'-']:[]),
     {icon:'🗑',label:L.length>1?'Supprimer les '+L.length+' éléments':'Supprimer',key:'Suppr',danger:true,action:deleteSel},
     {icon:'✂',label:'Couper',key:'Ctrl+X',action:()=>{if(copySel2())deleteSel()}},{icon:'📋',label:'Copier',key:'Ctrl+C',action:copySel2},{icon:'⧉',label:'Dupliquer',key:'Ctrl+D',action:()=>{if(copySel2())paste2(null)}},{icon:'🧲',label:'Sélectionner les pièces reliées',action:()=>{const ids=linkedCluster(L);msel=ids;sel=null;if(msel.length==1){sel=msel[0];msel=[]}renderProps();draw();alertBox('🧲 '+ids.length+' pièce(s) reliée(s) sélectionnée(s) — glissez pour les déplacer ensemble')}});
     if(L.length>1&&!g)items.push({icon:'🧩',label:'Grouper',key:'Ctrl+G',action:groupSel});
@@ -518,7 +518,9 @@ function ctxMenu(ev,sp){const w=S2W(sp);if(pts.length){DGMenu.show(ev.clientX,ev
 // ---------- Propriétés ----------
 // ---------- Pièce dessinée en 2D → pièce 3D rangée dans la bibliothèque (pour tous les projets) ----------
 const epDefaut=()=>S.mode=='bat'?38.1:(S.cfg.ep||10),matDefaut=()=>S.mode=='bat'?'bois':(S.cfg.metal||'acier');
-function creerPiece(e){const ep=+(e.ep??epDefaut())||10,mat=e.mat||matDefaut(),C=shapeCenter(e),r=v=>Math.round(v*100)/100;
+function creerPiece(e){if(e.type=='wall'){const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L*e.t/2,ny=dx/L*e.t/2;
+    const src=e;e={id:src.id,type:'poly',pts:[{x:e.a.x+nx,y:e.a.y+ny},{x:e.b.x+nx,y:e.b.y+ny},{x:e.b.x-nx,y:e.b.y-ny},{x:e.a.x-nx,y:e.a.y-ny}],ep:src.h,mat:['beton','bloc'].includes(src.mat)?'beton':'bois',name:src.name||'Mur'}}
+const ep=+(e.ep??epDefaut())||10,mat=e.mat||matDefaut(),C=shapeCenter(e),r=v=>Math.round(v*100)/100;
   const pts=e.type=='rect'?rectPts(e):e.pts;let dims,prof;
   if(e.type=='circle'){dims='Ø'+fmt(e.r*2);prof={profile:'circle',d:r(e.r*2),u:0,v:0,pts:''}}
   else{const X=pts.map(p=>p.x),Y=pts.map(p=>p.y),Lx=Math.max(...X)-Math.min(...X),Ly=Math.max(...Y)-Math.min(...Y);dims=fmt(Math.max(Lx,Ly))+' × '+fmt(Math.min(Lx,Ly));
@@ -564,7 +566,7 @@ function renderProps(){const P=$('props'),e=byId(sel);
   F.forEach((f,i)=>{const v=f.get();let inp;
     if(f.kind=='sel')inp=`<select data-i="${i}">${Object.entries(f.opts).map(([k,l])=>`<option value="${k}" ${k==v?'selected':''}>${l}</option>`).join('')}</select>`;
     else inp=`<input type="text" data-i="${i}" value="${f.kind=='len'?fmt(v,1):String(v).replace(/"/g,'&quot;')}">`;h+=`<div class="f"><span>${f.lb}</span>${inp}</div>`});
-  if(isShape(e)&&e.role!='trou')h+=`<button id="mkP" style="width:100%;margin:8px 0;padding:10px;background:#3d8bff;border:0;color:#fff;border-radius:8px;font:600 14px system-ui;cursor:pointer">➕ Créer la pièce dans la bibliothèque</button><p class="note" style="margin-top:0">La pièce reste dans la bibliothèque pour tous vos projets. En 3D : 📥 Placer → Bibliothèque pour l'assembler.</p>`;
+  if((isShape(e)&&e.role!='trou')||e.type=='wall')h+=`<button id="mkP" style="width:100%;margin:8px 0;padding:10px;background:#3d8bff;border:0;color:#fff;border-radius:8px;font:600 14px system-ui;cursor:pointer">➕ Créer la pièce dans la bibliothèque</button><p class="note" style="margin-top:0">La pièce reste dans la bibliothèque pour tous vos projets. En 3D : 📥 Placer → Bibliothèque pour l'assembler.</p>`;
   if(isShape(e))h+=`<p class="note">Surface : ${fmtA(shapeArea(e))}<br>Périmètre : ${fmt(shapePerim(e))}</p>`;
   if(e.type=='room')h+=`<p class="note">Surface : ${fmtA(polyArea(e.pts))}<br>Périmètre : ${fmt(polyPerim(e.pts))}</p>`;
   if(e.type=='dim')h+=`<p class="note">${e.aRef||e.bRef?'🔗 Cote liée à '+[e.aRef,e.bRef].filter(Boolean).map(r=>{const x=byId(r.id);return x?(ENAME[x.type]||x.type)+' #'+x.id:'?'}).join(' et ')+' : elle suit la pièce et s\'efface avec elle.':'Cote libre (non liée). Astuce : créez-la en cliquant sur des points de pièces (coins, centres, extrémités) pour qu\'elle suive.'}<br>Changer la valeur étire le dessin : ce qui est au bout de la cote se déplace.</p>`;
