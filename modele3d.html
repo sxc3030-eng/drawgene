@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v36</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v37</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -156,7 +156,24 @@ function resize(){const r=view.getBoundingClientRect();R.setSize(r.width,r.heigh
 // la vue 3D suit la place disponible (panneaux ouverts, élargis ou fermés) : sinon le panneau de droite sortait de l'écran
 new ResizeObserver(()=>{const r=view.getBoundingClientRect();if(r.width>0&&r.height>0&&(Math.abs(r.width-R.domElement.width/R.getPixelRatio())>1||Math.abs(r.height-R.domElement.height/R.getPixelRatio())>1))resize()}).observe(view);
 addEventListener('resize',resize);
-(function loop(){requestAnimationFrame(loop);ctl.update();try{placeLabels()}catch(e){}try{placeDims()}catch(e){}R.render(scene,cam)})();
+// Écart en direct : quand une pièce est choisie (ou glissée), on montre la distance jusqu'à la pièce la plus proche
+const ECART={line:null,el:null};
+function majEcart(){if(typeof comps!='function'||typeof group=='undefined')return;const ids=(typeof sel=='string'&&sel=='multi')?selSet.slice():(selComp()?[selComp().id]:[]);
+  const cacher=()=>{if(ECART.line)ECART.line.visible=false;if(ECART.el)ECART.el.style.display='none'};if(!ids.length){cacher();return}
+  const mine=new Set(ids.flatMap(i=>{const c=compOf(i);return c?descIds(rootOf(c)):[]}));const boxes=new Map(),A=new THREE.Box3();
+  group.traverse(o=>{if(!o.isMesh||o.userData.comp==null)return;const R0=rootOf(compOf(o.userData.comp));if(!R0)return;if(mine.has(o.userData.comp)){A.expandByObject(o);return}
+    if(!boxes.has(R0.id))boxes.set(R0.id,new THREE.Box3());boxes.get(R0.id).expandByObject(o)});
+  if(A.isEmpty()||!boxes.size){cacher();return}let best=null;
+  boxes.forEach(B=>{const d=['x','y','z'].map(k=>Math.max(0,B.min[k]-A.max[k],A.min[k]-B.max[k]));const g=Math.hypot(...d);
+    if(!best||g<best.g){const pa=new THREE.Vector3(),pb=new THREE.Vector3();['x','y','z'].forEach(k=>{const lo=Math.max(A.min[k],B.min[k]),hi=Math.min(A.max[k],B.max[k]);
+      if(lo<=hi){pa[k]=pb[k]=(lo+hi)/2}else if(A.max[k]<B.min[k]){pa[k]=A.max[k];pb[k]=B.min[k]}else{pa[k]=A.min[k];pb[k]=B.max[k]}});best={g,pa,pb}}});
+  if(!ECART.line){ECART.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xffb020,dashSize:20,gapSize:12,depthTest:false}));ECART.line.renderOrder=9;scene.add(ECART.line);
+    ECART.el=document.createElement('div');ECART.el.style.cssText='position:absolute;z-index:5;pointer-events:none;background:#ffb020;color:#1b1d23;font:700 13px system-ui;padding:2px 8px;border-radius:10px;box-shadow:0 2px 8px #0008;transform:translate(-50%,-130%)';view.append(ECART.el)}
+  ECART.line.geometry.setFromPoints([best.pa,best.pb]);ECART.line.computeLineDistances();ECART.line.visible=best.g>0.5;
+  const m=best.pa.clone().add(best.pb).multiplyScalar(.5).project(cam),r=R.domElement.getBoundingClientRect();
+  ECART.el.style.display=m.z<1?'block':'none';ECART.el.style.left=((m.x+1)/2*r.width)+'px';ECART.el.style.top=((1-m.y)/2*r.height)+'px';
+  ECART.el.textContent=best.g<=0.5?'✔ en contact':'↔ '+(window.DGUnits?DGUnits.fmt(best.g):Math.round(best.g)+' mm')}
+(function loop(){requestAnimationFrame(loop);ctl.update();try{placeLabels()}catch(e){}try{placeDims()}catch(e){}try{majEcart()}catch(e){}R.render(scene,cam)})();
 
 const comps=()=>M.comps||(M.comps=[]);const cons=()=>M.cons||(M.cons=[]);const compOf=id=>comps().find(c=>c.id==id);
 const selComp=()=>typeof sel=='string'&&sel[0]=='c'?compOf(+sel.slice(1)):null;
@@ -638,7 +655,22 @@ const WALLCOL={ossature:0xc9a46a,beton:0x9aa0a8,bloc:0xb0b6c0};
 function readPlan(){try{return JSON.parse(localStorage.getItem('planpro')||'null')}catch(e){return null}}
 // les pièces d'assemblage passent avant la maison du plan (sinon impossible de les attraper)
 const NH=(a,b)=>(a.object.userData.house?1:0)-(b.object.userData.house?1:0);
-function buildHouse(P){const walls=P&&P.ents?P.ents.filter(e=>e.type=='wall'):[];if(!walls.length)return null;const H=new THREE.Group();H.userData.house=true;
+// Mode mécanique du plan 2D : chaque contour fermé (rectangle, cercle, polygone) devient une pièce 3D en direct, avec ses trous
+function buildMec(P){if(!P||!P.ents)return null;const cfg=P.cfg||{},H=new THREE.Group();H.userData.house=true;
+  const vis=e=>!(P.layers&&P.layers.find(l=>l.id==e.layer&&l.visible===false));
+  const forme=e=>['rect','circle','poly'].includes(e.type)&&vis(e)&&(e.type!='poly'||(e.pts&&e.pts.length>2));
+  const pts=e=>e.type=='rect'?[{x:e.a.x,y:e.a.y},{x:e.b.x,y:e.a.y},{x:e.b.x,y:e.b.y},{x:e.a.x,y:e.b.y}]:e.pts;
+  const dedans=(e,p)=>{if(e.type=='circle')return Math.hypot(p.x-e.c.x,p.y-e.c.y)<e.r;const q=pts(e);let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i].y>p.y)!=(q[j].y>p.y)&&p.x<(q[j].x-q[i].x)*(p.y-q[i].y)/(q[j].y-q[i].y)+q[i].x)c=!c;return c};
+  const centre=e=>{if(e.type=='circle')return e.c;const q=pts(e);return{x:q.reduce((a,b)=>a+b.x,0)/q.length,y:q.reduce((a,b)=>a+b.y,0)/q.length}};
+  const contours=P.ents.filter(e=>forme(e)&&e.role!='trou'&&(P.mode=='mec'||e.role=='contour')),trous=P.ents.filter(e=>forme(e)&&e.role=='trou');
+  const chemin=(e,T)=>{if(e.type=='circle'){T.absarc(e.c.x,-e.c.y,e.r,0,Math.PI*2,false);return T}const q=pts(e);T.moveTo(q[0].x,-q[0].y);q.slice(1).forEach(p=>T.lineTo(p.x,-p.y));T.closePath();return T};
+  contours.forEach(e=>{const S=chemin(e,new THREE.Shape());
+    trous.filter(h=>h!==e&&dedans(e,centre(h))).forEach(h=>S.holes.push(chemin(h,new THREE.Path())));
+    const ep=+(e.ep??cfg.ep??10)||10,g=new THREE.ExtrudeGeometry(S,{depth:ep,bevelEnabled:false,curveSegments:40});g.rotateX(-Math.PI/2);
+    const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:COLORS[e.mat||cfg.metal]||0x9aa3ad,metalness:.5,roughness:.45}));me.userData.house=true;H.add(me);
+    const ls=new THREE.LineSegments(new THREE.EdgesGeometry(g,25),new THREE.LineBasicMaterial({color:0x111111}));H.add(ls)});
+  return H.children.length?H:null}
+function buildHouse(P){const walls=P&&P.ents?P.ents.filter(e=>e.type=='wall'):[];if(!walls.length)return buildMec(P);const H=new THREE.Group();H.userData.house=true;
   const om=new THREE.MeshStandardMaterial({color:0x8fb8ff,transparent:true,opacity:.35});om.userData.glass=1;const dm=new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.7});
   const box=(L,Hh,T,cx,cy,cz,ang,mt)=>{const g=new THREE.BoxGeometry(L,Hh,T),me=new THREE.Mesh(g,mt);me.position.set(cx,cy,cz);me.rotation.y=-ang;me.userData.house=true;H.add(me);
     const ls=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x3a2f20}));ls.position.copy(me.position);ls.rotation.copy(me.rotation);H.add(ls)};
@@ -647,7 +679,7 @@ function buildHouse(P){const walls=P&&P.ents?P.ents.filter(e=>e.type=='wall'):[]
     const piece=(s0,s1,y0,y1,mt=wm,t=w.t)=>{if(s1-s0<1||y1-y0<1)return;const sm=(s0+s1)/2;box(s1-s0,y1-y0,t,w.a.x+ux*sm,(y0+y1)/2,w.a.y+uy*sm,ang,mt)};
     let s=0;ops.forEach(o=>{piece(s,o.s0,0,wh);piece(o.s0,o.s1,0,o.sill);piece(o.s0,o.s1,o.sill+o.h,wh);if(o.win)piece(o.s0,o.s1,o.sill,o.sill+o.h,om,20);else piece(o.s0+10,o.s1-10,0,o.h-5,dm,40);s=Math.max(s,o.s1)});piece(s,L,0,wh)});
   P.ents.filter(e=>e.type=='room'&&e.pts&&e.pts.length>2).forEach(r=>{const S=new THREE.Shape(r.pts.map(p=>new THREE.Vector2(p.x,-p.y)));const g=new THREE.ExtrudeGeometry(S,{depth:20,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,-20,0);
-    const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:r.floor=='ceramique'?0xdddddd:r.floor=='beton'?0xa0a0a0:0xb08a5a,roughness:.8}));me.userData.house=true;H.add(me)});return H}
+    const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:r.floor=='ceramique'?0xdddddd:r.floor=='beton'?0xa0a0a0:0xb08a5a,roughness:.8}));me.userData.house=true;H.add(me)});{const MC=buildMec(P);if(MC)H.add(MC)}return H}
 function syncPlan(fitIt){const P=readPlan();house=M.showPlan?buildHouse(P):null;$('houseB').classList.toggle('on',!!house);$('houseB').textContent=house?'🏠 Masquer le plan 2D en 3D':'🏠 Afficher le plan 2D en 3D';if(M.showPlan&&!house&&fitIt!==false)$('info').textContent='🏠 Le plan 2D n\'a pas encore de murs';rebuild();if(fitIt)fitView()}
 $('houseB').onclick=()=>{M.showPlan=!M.showPlan;if(M.showPlan&&!buildHouse(readPlan())){M.showPlan=false;alert('Aucun mur dans le plan 2D. Dessinez d\'abord le plan (mode Bâtiment).');return}syncPlan(true)};
 addEventListener('storage',e=>{if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
