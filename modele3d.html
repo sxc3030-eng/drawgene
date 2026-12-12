@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=54"></script><script src="store.js?v=54"></script><script src="recent.js?v=54"></script><script src="dossier.js?v=54"></script>
-<script src="update.js?v=54"></script>
+<script src="diag.js?v=55"></script><script src="store.js?v=55"></script><script src="recent.js?v=55"></script><script src="dossier.js?v=55"></script>
+<script src="update.js?v=55"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v54</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v55</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=54"></script>
-<script src="lib.js?v=54"></script>
-<script src="panels.js?v=54"></script>
-<script src="cmenu.js?v=54"></script>
-<script src="assistant.js?v=54"></script>
+<script src="units.js?v=55"></script>
+<script src="lib.js?v=55"></script>
+<script src="panels.js?v=55"></script>
+<script src="cmenu.js?v=55"></script>
+<script src="assistant.js?v=55"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -102,7 +102,7 @@ function save(){if(/[?&]apercu=1/.test(location.search)){clearTimeout(save.t);sa
 function vueDessus(){if(typeof group=='undefined')return;const P=new Map();
   group.updateMatrixWorld(true);group.traverse(o=>{if(!o.isMesh||o.userData.house||(o.userData.comp==null&&o.userData.id==null))return;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
     const k=o.userData.comp!=null?o.userData.comp:'f'+o.userData.id;if(!P.has(k))P.set(k,{b:new THREE.Box3(),c:o.material.color.getHexString()});P.get(k).b.union(b)});
-  const L=[...P].filter(([id])=>{if(typeof id=='string')return true;const c=compOf(id);return !(c&&(c.src2d!=null||rootOf(c).src2d!=null))}).map(([id,v])=>{const fe=typeof id=='string'?fid(+id.slice(1)):null,c=fe?null:compOf(id),R0=c&&rootOf(c);return{n:fe?fe.name:(R0&&R0!==c?R0.name+' › ':'')+(c?c.name:'Pièce'),x0:Math.round(v.b.min.x),y0:Math.round(v.b.min.z),x1:Math.round(v.b.max.x),y1:Math.round(v.b.max.z),z0:Math.round(v.b.min.y),z1:Math.round(v.b.max.y),c:'#'+v.c}});
+  const L=[...P].filter(([id])=>{if(typeof id=='string')return true;const c=compOf(id);return !(c&&(c.src2d!=null||rootOf(c).src2d!=null))}).map(([id,v])=>{const fe=typeof id=='string'?fid(+id.slice(1)):null,c=fe?null:compOf(id),R0=c&&rootOf(c);return{id:fe?id:(R0?R0.id:id),n:fe?fe.name:(R0&&R0!==c?R0.name+' › ':'')+(c?c.name:'Pièce'),x0:Math.round(v.b.min.x),y0:Math.round(v.b.min.z),x1:Math.round(v.b.max.x),y1:Math.round(v.b.max.z),z0:Math.round(v.b.min.y),z1:Math.round(v.b.max.y),c:'#'+v.c}});
   try{localStorage.setItem('drawgene-vue3d',JSON.stringify(L))}catch(e){}}
 const fid=id=>M.feats.find(f=>f.id==id);
 const bodies=()=>M.feats.filter(f=>f.type=='extrude'||f.type=='revolve');

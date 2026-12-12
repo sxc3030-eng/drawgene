@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=54"></script><script src="store.js?v=54"></script><script src="recent.js?v=54"></script><script src="dossier.js?v=54"></script>
-<script src="update.js?v=54"></script>
+<script src="diag.js?v=55"></script><script src="store.js?v=55"></script><script src="recent.js?v=55"></script><script src="dossier.js?v=55"></script>
+<script src="update.js?v=55"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v54</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v55</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js?v=54"></script>
-<script src="lib.js?v=54"></script>
-<script src="panels.js?v=54"></script>
-<script src="cmenu.js?v=54"></script>
-<script src="assistant.js?v=54"></script>
+<script src="units.js?v=55"></script>
+<script src="lib.js?v=55"></script>
+<script src="panels.js?v=55"></script>
+<script src="cmenu.js?v=55"></script>
+<script src="assistant.js?v=55"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -259,10 +259,21 @@ function groupSel(){const L=selEnts();if(L.length<2)return;const n=prompt('Nom d
 function selectAll(){msel=S.ents.filter(e=>e.layer==S.curLayer&&layerVis(e.layer)&&!layerLock(e.layer)).map(e=>e.id);sel=null;renderProps();draw();alertBox(msel.length+' élément(s) sélectionné(s)')}
 let boxS=null,rpan=null;
 // Les pièces 3D du même projet, vues de dessus (lecture seule ici : on les modifie dans la 3D)
-let VUE3D=[];function lireVue3D(){try{VUE3D=JSON.parse(localStorage.getItem('drawgene-vue3d')||'[]')}catch(e){VUE3D=[]}}lireVue3D();
+let VUE3D=[],SEL3=[],drag3=null;
+// pièces 3D dans le plan : choisir, glisser, supprimer (les changements vont dans l'assemblage 3D)
+function hit3d(w){const t=6/view.s;for(let i=VUE3D.length-1;i>=0;i--){const p=VUE3D[i];if(w.x>=p.x0-t&&w.x<=p.x1+t&&w.y>=p.y0-t&&w.y<=p.y1+t)return p}return null}
+function lire3(){try{return JSON.parse(localStorage.getItem('planpro3d')||'null')||{feats:[],comps:[],nid:1}}catch(e){return{feats:[],comps:[],nid:1}}}
+function ecrire3(M3){try{localStorage.setItem('planpro3d',JSON.stringify(M3))}catch(e){}try{localStorage.setItem('drawgene-vue3d',JSON.stringify(VUE3D))}catch(e){}}
+function move3(ids,d){const M3=lire3();ids.forEach(id=>{if(typeof id=='string'&&id[0]=='f'){const f=(M3.feats||[]).find(x=>x.id==+id.slice(1));if(f){f.x=Math.round((f.x||0)+d.x);f.z=Math.round((f.z||0)+d.y)}}
+    else{const c=(M3.comps||[]).find(x=>x.id==id);if(c){c.x=Math.round((c.x||0)+d.x);c.z=Math.round((c.z||0)+d.y)}}});
+  VUE3D.forEach(p=>{if(ids.includes(p.id)){p.x0+=d.x;p.x1+=d.x;p.y0+=d.y;p.y1+=d.y}});ecrire3(M3)}
+function del3(ids){const M3=lire3();const tous=new Set();const desc=id=>{tous.add(id);(M3.comps||[]).filter(c=>c.parent==id).forEach(c=>desc(c.id))};
+  ids.forEach(id=>{if(typeof id=='string'&&id[0]=='f'){const n=+id.slice(1);M3.feats=M3.feats.filter(f=>f.id!=n&&f.parent!=n)}else desc(id)});
+  const fs=new Set(M3.feats.filter(f=>tous.has(f.comp)).map(f=>f.id));M3.feats=M3.feats.filter(f=>!fs.has(f.id)&&!fs.has(f.parent));M3.comps=(M3.comps||[]).filter(c=>!tous.has(c.id));
+  M3.cons=(M3.cons||[]).filter(k=>!tous.has(k.a.comp)&&!tous.has(k.b.comp));VUE3D=VUE3D.filter(p=>!ids.includes(p.id));ecrire3(M3);SEL3=[];renderProps();draw();alertBox('🗑 Pièce(s) retirée(s) de l\'assemblage (elles restent dans la bibliothèque)')}function lireVue3D(){try{VUE3D=JSON.parse(localStorage.getItem('drawgene-vue3d')||'[]')}catch(e){VUE3D=[]}}lireVue3D();
 addEventListener('storage',e=>{if(e.key=='drawgene-vue3d'){const avant=VUE3D.length;lireVue3D();if(!S.ents.length&&VUE3D.length&&!avant)fit();draw()}});
-function drawVue3D(){if(!VUE3D.length||S.show3d===false)return;ctx.save();VUE3D.forEach(p=>{const a=W2S({x:p.x0,y:p.y0}),b=W2S({x:p.x1,y:p.y1}),x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
-  ctx.globalAlpha=.35;ctx.fillStyle=p.c;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeStyle=p.c;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);
+function drawVue3D(){if(!VUE3D.length||S.show3d===false)return;ctx.save();VUE3D.forEach(p=>{const dd=drag3&&drag3.ids.includes(p.id)&&drag3.d?drag3.d:{x:0,y:0},on=SEL3.includes(p.id),a=W2S({x:p.x0+dd.x,y:p.y0+dd.y}),b=W2S({x:p.x1+dd.x,y:p.y1+dd.y}),x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
+  ctx.globalAlpha=on?.55:.35;ctx.fillStyle=p.c;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeStyle=on?'#ffb020':p.c;ctx.lineWidth=on?3:1.5;ctx.setLineDash(on?[]:[6,4]);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);
   if(Math.max(w,h)>60){ctx.fillStyle='#fff';ctx.font='11px system-ui';const t='🧊 '+p.n;ctx.save();ctx.translate(x+w/2,y+h/2);if(h>w*1.5)ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,0,0);ctx.restore()}});ctx.restore()}
 function drawEnts(E){
   const ink=printing?'#000':COL.line;
@@ -359,6 +370,9 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pointers
     if(!h){const o=hit(w,true);if(o){const L=layerOf(o.layer);if(L&&L.lock){alertBox('🔒 « '+(ENAME[o.type]||'Élément')+' » est sur le calque « '+L.name+' », verrouillé — clic droit pour le déverrouiller');ctxLockLayer=L;return}S.curLayer=o.layer;renderTabs();alertBox('📑 Calque « '+(L?L.name:'')+' » activé');h=o}}
     if(add2&&h){if(!msel.length&&sel!=null&&sel!=h.id)msel=[sel];const i=msel.indexOf(h.id);if(i>=0)msel.splice(i,1);else msel.push(h.id);sel=msel.length==1?msel[0]:null;if(msel.length==1)msel=[];renderProps();draw();return}
     if(h&&isSel(h)&&msel.length){snap0();drag=startMove(selEnts(),w);draw();return}
+    {const v=(!h||h.type=='room')?hit3d(w):null;
+      if(v){sel=null;msel=[];if(add2){const i=SEL3.indexOf(v.id);if(i>=0)SEL3.splice(i,1);else SEL3.push(v.id)}else if(!SEL3.includes(v.id))SEL3=[v.id];drag3={a:w,ids:SEL3.slice(),d:null};renderProps();draw();return}
+      if(!add2)SEL3=[]}
     const fond=h&&h.type=='room'&&sel!=h.id;msel=[];sel=h?h.id:null;renderProps();if(fond){boxS={a:sp,b:sp,add:add2}}else if(h){snap0();drag=startMove(h.grp?S.ents.filter(x=>x.grp==h.grp):[h],w)}else if(e.pointerType=='touch'){panS={sp,v:{...view}}}else{boxS={a:sp,b:sp,add:add2}}draw();return}
   click(cur)});
 cv.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(e.pointerId,evPt(e));
@@ -366,6 +380,7 @@ cv.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(
     view.s=ns;view.x=m.x-(pinch.m.x-pinch.v.x)*k;view.y=m.y-(pinch.m.y-pinch.v.y)*k;draw();return}
   const sp=evPt(e),w=S2W(sp);hover=true;
   if(rpan){if(dist(sp,rpan.sp)>4)rpan.moved=true;if(rpan.moved){view.x=rpan.v.x+sp.x-rpan.sp.x;view.y=rpan.v.y+sp.y-rpan.sp.y;cv.style.cursor='grabbing';draw()}return}
+  if(drag3){drag3.d={x:w.x-drag3.a.x,y:w.y-drag3.a.y};draw();return}
   if(boxS){boxS.b=sp;draw();return}
   if(panS){view.x=panS.v.x+sp.x-panS.sp.x;view.y=panS.v.y+sp.y-panS.sp.y;draw();return}
   if(drag){if(drag.kind=='pt'){const p=snapPoint(w);drag.p.x=p.x;drag.p.y=p.y}
@@ -375,10 +390,12 @@ cv.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(
   cur=tool=='select'||tool=='pan'||tool=='calib'||tool=='rectify'?(snapInfo=null,w):snapPoint(w,pts[pts.length-1]);
   $('sXY').textContent='X '+fmt(cur.x)+'  Y '+fmt(-cur.y);$('sInfo').textContent=snapInfo&&tool!='select'?'⌖ '+snapInfo:'';draw()});
 const up=e=>{pointers.delete(e.pointerId);magHint=null;if(pointers.size<2)pinch=null;
+  if(drag3){const D=drag3;drag3=null;if(D.d&&Math.hypot(D.d.x,D.d.y)*view.s>3){move3(D.ids,D.d);alertBox('🧊 Pièce déplacée (aussi dans la 3D)')}draw();return}
   if(rpan&&e.button==2){const r=rpan;rpan=null;cv.style.cursor=tool=='select'?'default':'crosshair';if(!r.moved)ctxMenu(e,r.sp);return}
   if(boxS){const B=boxS;boxS=null;const x0=Math.min(B.a.x,B.b.x),x1=Math.max(B.a.x,B.b.x),y0=Math.min(B.a.y,B.b.y),y1=Math.max(B.a.y,B.b.y),cross=B.b.x<B.a.x;
     if(x1-x0>4||y1-y0>4){const inR=q=>{const s=W2S(q);return s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1};
       const found=S.ents.filter(e=>e.layer==S.curLayer&&layerVis(e.layer)&&!layerLock(e.layer)).filter(e=>{let P=e.type=='rect'?rectPts(e):allPts(e);if(e.type=='circle')P=[{x:e.c.x-e.r,y:e.c.y},{x:e.c.x+e.r,y:e.c.y},{x:e.c.x,y:e.c.y-e.r},{x:e.c.x,y:e.c.y+e.r}];if(!P.length)return false;return cross?P.some(inR):P.every(inR)}).map(e=>e.id);
+      {const inP=p=>{const A=W2S({x:p.x0,y:p.y0}),Bq=W2S({x:p.x1,y:p.y1}),X0=Math.min(A.x,Bq.x),X1=Math.max(A.x,Bq.x),Y0=Math.min(A.y,Bq.y),Y1=Math.max(A.y,Bq.y);return cross?(X1>=x0&&X0<=x1&&Y1>=y0&&Y0<=y1):(X0>=x0&&X1<=x1&&Y0>=y0&&Y1<=y1)};const f3=VUE3D.filter(inP).map(p=>p.id);SEL3=B.add?[...new Set([...SEL3,...f3])]:[...new Set(f3)];if(SEL3.length)alertBox(SEL3.length+' pièce(s) 3D choisie(s) — glisser pour déplacer, Suppr pour retirer')}
       msel=B.add?[...new Set([...msel,...(sel!=null?[sel]:[]),...found])]:found;sel=msel.length==1?msel[0]:null;if(msel.length==1)msel=[];
       if(msel.length)alertBox(msel.length+' élément(s) sélectionné(s) — Suppr pour effacer, glisser pour déplacer');}
     renderProps();draw();return}if(panS){panS=null;cv.style.cursor=tool=='pan'?'grab':tool=='select'?'default':'crosshair'}
@@ -429,6 +446,7 @@ addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg=='INPUT'||tg=='SE
   if(k=='Backspace'&&entry){entry=entry.slice(0,-1);showEntry();e.preventDefault();return}
   if(k=='Enter'){entry?applyEntry():finish();return}
   if(k=='Escape'){if(entry){entry='';showEntry()}else if(pts.length)finish();else{sel=null;msel=[];setTool('select');renderProps();draw()}return}
+  if((k=='Delete'||k=='Backspace')&&SEL3.length&&sel==null&&!msel.length){e.preventDefault();del3(SEL3);return}
   if((k=='Delete'||k=='Backspace')&&(sel!=null||msel.length)){e.preventDefault();deleteSel();return}
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()=='c'){e.preventDefault();copySel2();return}
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()=='x'){e.preventDefault();if(copySel2())deleteSel();return}
@@ -494,7 +512,7 @@ addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg=='INPUT'||tg=='SE
 // ---------- Menu clic droit ----------
 const ENAME={wall:'Mur',line:'Ligne',rect:'Rectangle',circle:'Cercle',poly:'Polygone',room:'Pièce',door:'Porte',window:'Fenêtre',dim:'Cote',text:'Texte'};
 let ctxLockLayer=null;
-function ctxMenu(ev,sp){const w=S2W(sp);if(pts.length){DGMenu.show(ev.clientX,ev.clientY,[{icon:'✔',label:'Terminer le tracé',key:'Entrée',action:finish},{icon:'✕',label:'Annuler le tracé',key:'Échap',action:()=>{pts=[];draw()}}]);return}
+function ctxMenu(ev,sp){const w=S2W(sp);{const h0=hit(w),v3=(!h0||h0.type=='room')&&!pts.length?hit3d(w):null;if(v3){if(!SEL3.includes(v3.id))SEL3=[v3.id];sel=null;msel=[];renderProps();draw();DGMenu.show(ev.clientX,ev.clientY,[{head:SEL3.length>1?SEL3.length+' pièces 3D':v3.n},{icon:'🗑',label:'Retirer du projet',key:'Suppr',danger:true,action:()=>del3(SEL3)},{icon:'🧊',label:'Voir en 3D',action:()=>location.href='modele3d.html'}]);return}}if(pts.length){DGMenu.show(ev.clientX,ev.clientY,[{icon:'✔',label:'Terminer le tracé',key:'Entrée',action:finish},{icon:'✕',label:'Annuler le tracé',key:'Échap',action:()=>{pts=[];draw()}}]);return}
   const h=hit(w);if(h&&!isSel(h)){msel=[];sel=h.id;renderProps();draw()}
   const L=selEnts(),one=L.length==1?L[0]:null,g=L.length&&L[0].grp&&L.every(e=>e.grp==L[0].grp);
   const items=[];
@@ -548,6 +566,9 @@ function poserEn3D(it,C,src){let M3;try{M3=JSON.parse(localStorage.getItem('plan
   d.feats.forEach(f=>{map[f.id]=M3.nid++});d.feats.forEach(f=>{const g=JSON.parse(JSON.stringify(f));g.id=map[f.id];if(g.parent!=null)g.parent=map[g.parent];else g.comp=cid;M3.feats.push(g)});
   try{localStorage.setItem('planpro3d',JSON.stringify(M3))}catch(x){}}
 function renderProps(){const P=$('props'),e=byId(sel);
+  if(SEL3.length&&sel==null&&!msel.length){const L=VUE3D.filter(p=>SEL3.includes(p.id));const E=t=>String(t).replace(/[&<>"]/g,'');
+    P.innerHTML='<h4>🧊 '+(L.length>1?L.length+' pièces 3D':'Pièce 3D')+'</h4>'+L.map(p=>'<p class="note"><b>'+E(p.n)+'</b><br>'+fmt(p.x1-p.x0)+' × '+fmt(p.y1-p.y0)+' (vu de dessus)</p>').join('')+'<p class="note">Glissez-la pour la déplacer. Elle bouge aussi dans la 3D.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="d3X">🗑 Retirer du projet</button><button id="d3O">🧊 Voir en 3D</button></div>';
+    $('d3X').onclick=()=>del3(SEL3);$('d3O').onclick=()=>location.href='modele3d.html';return}
   if(msel.length>1){P.innerHTML=`<h4>${msel.length} éléments sélectionnés</h4><div class="bk" style="display:flex;gap:6px;flex-wrap:wrap"><button id="msD">🗑 Supprimer</button><button id="msG">🧩 Grouper</button><button id="msC">📋 Copier</button></div><p class="note">Glissez un élément sélectionné pour tout déplacer. Flèches du clavier aussi. Clic droit pour plus d'options.</p>`;$('msD').onclick=deleteSel;$('msG').onclick=groupSel;$('msC').onclick=copySel2;return}
   if(!e){P.innerHTML=`<h4>Aucune sélection</h4><p class="note">Choisissez un outil à gauche et dessinez.<br><br><b>Astuces</b><br>• Pendant un tracé, tapez une longueur au clavier puis Entrée (ex: <code>3600</code>, <code>12'6</code>, <code>2.4m</code>, <code>3000&lt;90</code> = longueur à 90°).<br>• Rectangle : <code>1200,800</code>.<br>• Shift ou F8 = orthogonal. F9 = aimant grille.<br>• Molette/pincer = zoom, clic droit = terminer.</p>`;return}
   const F=[];const L=(lb,get,set,kind='len',opts)=>F.push({lb,get,set,kind,opts});
