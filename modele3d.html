@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=60"></script><script src="store.js?v=60"></script><script src="recent.js?v=60"></script><script src="dossier.js?v=60"></script>
-<script src="update.js?v=60"></script>
+<script src="diag.js?v=61"></script><script src="store.js?v=61"></script><script src="recent.js?v=61"></script><script src="dossier.js?v=61"></script>
+<script src="update.js?v=61"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v60</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v61</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=60"></script>
-<script src="lib.js?v=60"></script>
-<script src="panels.js?v=60"></script>
-<script src="cmenu.js?v=60"></script>
-<script src="assistant.js?v=60"></script>
+<script src="units.js?v=61"></script>
+<script src="lib.js?v=61"></script>
+<script src="panels.js?v=61"></script>
+<script src="cmenu.js?v=61"></script>
+<script src="assistant.js?v=61"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -97,7 +97,7 @@ function NIV_HOOK(){['boxB','secB','wireB','edgeB','woodB','consB','cutlB','meas
 let M={feats:[],nid:1},sel=null,undoS=[],redoS=[];
 function snap(){undoS.push(JSON.stringify(M));if(undoS.length>80)undoS.shift();redoS=[]}
 // l'aperçu « 3D à côté » (dans la 2D) ne fait que REGARDER : il n'enregistre jamais (sinon sa vieille copie écrasait le projet)
-function save(){if(/[?&]apercu=1/.test(location.search)){clearTimeout(save.t);save.t=setTimeout(vueDessus,150);return}try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
+function save(){if(/[?&]apercu=1/.test(location.search)){clearTimeout(save.t);save.t=setTimeout(vueDessus,150);return}try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){window.DGPlein&&DGPlein()}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
 // vue de dessus des pièces 3D (une boîte par pièce), affichée dans le plan 2D du même projet
 function vueDessus(){if(typeof group=='undefined')return;const P=new Map();
   group.updateMatrixWorld(true);group.traverse(o=>{if(!o.isMesh||o.userData.house||(o.userData.comp==null&&o.userData.id==null))return;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
@@ -752,11 +752,11 @@ function thumb3D(){setView('iso');R.render(scene,cam);const c=document.createEle
 function saveToLib(name){return DGLib.add({kind:'3d',name,sub:comps().length?'asm':'prt',data:cleanM(),thumb:thumb3D()})}
 $('saveB').onclick=()=>{save();{const c=DGRecent.courant();if(!((c.plan&&c.plan.ents&&c.plan.ents.length)||(c.model&&c.model.feats&&c.model.feats.length))){alert('Rien à enregistrer : le projet est vide.');return}}const n=prompt('Nom du projet (plan 2D et 3D ensemble) :',M.name||DGRecent.courant().name||'Projet');if(!n)return;M.name=n.trim();save();DGRecent.projet(M.name);
   saveToLib(M.name);download(M.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'_')+'.drawgene',JSON.stringify(DGRecent.fichier(),null,1),'application/json');$('info').textContent='💾 « '+M.name+' » enregistré et ajouté à la bibliothèque'};
-function insert3D(it,cx,cy){const d=it.data;if(!d||!d.feats||!d.feats.length)return;const r=R.domElement.getBoundingClientRect();
-  ray.setFromCamera({x:(cx-r.left)/r.width*2-1,y:-(cy-r.top)/r.height*2+1},cam);const q=new THREE.Vector3();if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),q))q.set(0,0,0);
+function insert3D(it,cx,cy,clic){const d=it.data;if(!d||!d.feats||!d.feats.length)return;const r=R.domElement.getBoundingClientRect();
+  ray.setFromCamera({x:(cx-r.left)/r.width*2-1,y:-(cy-r.top)/r.height*2+1},cam);const q=new THREE.Vector3();if(clic||!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),q))q.set(0,0,0);
   snap();const {W}=cloneInto(d,it.name);rebuild();const b=new THREE.Box3();group.traverse(o=>{if(o.isMesh&&o.userData.comp!=null&&descIds(W).includes(o.userData.comp))b.expandByObject(o)});
   if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3());W.x=Math.round(q.x-c.x);W.z=Math.round(q.z-c.z);W.y=Math.round(-b.min.y)}
-  if(!(d.comps&&d.comps.length)){/* pièce simple : pas de niveau inutile */}sel='c'+W.id;selSet=[];rebuild();if(comps().length==1&&!bodies().some(f=>!f.comp))fitView();
+  if(!(d.comps&&d.comps.length)){/* pièce simple : pas de niveau inutile */}sel='c'+W.id;selSet=[];rebuild();if(clic||comps().length==1)fitView();
   $('info').textContent='🧩 « '+it.name+' » ajouté — flèches pour le placer, 🔗 Contrainte pour l\'accoler'}
 $('openB').onclick=()=>DGRecent.fenetre(()=>$('file').click());
 // le projet en cours (s'il a un nom) reste à jour dans les récents
@@ -1049,7 +1049,7 @@ function msg(t){$('info').textContent=t}
 const act={
   placer(b){const r=b.getBoundingClientRect();DGMenu.show(r.left,r.bottom+4,[{head:'Placer une pièce'},
     {icon:'🪵',label:'Bois de construction (2x4, 2x6, feuilles…)',action:()=>$('woodB').click()},
-    ...(()=>{const L=DGLib.list().filter(x=>x.kind=='3d'&&x.data&&x.data.feats&&x.data.feats.length).slice(0,12);return L.length?[{head:'Mes pièces (bibliothèque)'},...L.map(it=>({icon:'🧩',label:it.name,action:()=>{const r=R.domElement.getBoundingClientRect();insert3D(it,r.left+r.width/2,r.top+r.height/2)}})),'-']:[]})(),
+    ...(()=>{const L=DGLib.list().filter(x=>x.kind=='3d'&&x.data&&x.data.feats&&x.data.feats.length).slice(0,12);return L.length?[{head:'Mes pièces (bibliothèque)'},...L.map(it=>({icon:'🧩',label:it.name,action:()=>{const r=R.domElement.getBoundingClientRect();insert3D(it,r.left+r.width/2,r.top+r.height/2,true)}})),'-']:[]})(),
     {icon:'📚',label:'Depuis la bibliothèque (glisser dans la vue)',action:()=>{const p=WM.panels.lib;if(p){p.hidden=false;p.min=false;WM.layout()}msg('📚 Glissez une pièce de la bibliothèque dans la vue 3D')}},
     {icon:'📂',label:'Importer un fichier (STEP d\'Inventor, STL, OBJ…)',action:()=>$('impB').click()},
     {icon:'⬆',label:'Nouvelle pièce par extrusion',action:()=>$('fExt').click()},

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=60"></script><script src="store.js?v=60"></script><script src="recent.js?v=60"></script><script src="dossier.js?v=60"></script>
-<script src="update.js?v=60"></script>
+<script src="diag.js?v=61"></script><script src="store.js?v=61"></script><script src="recent.js?v=61"></script><script src="dossier.js?v=61"></script>
+<script src="update.js?v=61"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v60</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v61</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js?v=60"></script>
-<script src="lib.js?v=60"></script>
-<script src="panels.js?v=60"></script>
-<script src="cmenu.js?v=60"></script>
-<script src="assistant.js?v=60"></script>
+<script src="units.js?v=61"></script>
+<script src="lib.js?v=61"></script>
+<script src="panels.js?v=61"></script>
+<script src="cmenu.js?v=61"></script>
+<script src="assistant.js?v=61"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -184,7 +184,7 @@ function updateDims(remove){let gone=false;S.ents.forEach(d=>{if(d.type!='dim'||
     d.o={x:d.a.x+(d.b.x-d.a.x)*t+mx*off,y:d.a.y+(d.b.y-d.a.y)*t+my*off}});
   if(gone)S.ents=S.ents.filter(d=>!d._gone)}
 function changed(){updateDims(true);S.ents.forEach(e=>{if(e.id>=nid)nid=e.id+1});if(S.layers)renderTabs();draw();renderProps();renderMat();save()}
-function save(){try{localStorage.setItem('planpro',JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem('planpro',JSON.stringify(S))}catch(e){window.DGPlein&&DGPlein()}}
 
 // ---------- Vue ----------
 const W2S=p=>({x:p.x*view.s+view.x,y:p.y*view.s+view.y});

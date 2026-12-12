@@ -1,9 +1,10 @@
 // drawGene — projets récents : les derniers plans 2D et projets 3D, rouverts en un clic (gardés sur cet ordinateur)
 (function(){
 const KEY='drawgene-recents',MAX=12;
-const lire=()=>{if(MEM)return MEM;try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
-let MEM=null;addEventListener('dgstore',e=>{if(e.detail.key==KEY)MEM=e.detail.value});
-function ecrire(l){l=l.slice(0,MAX);MEM=l;window.DGStore&&DGStore.put(KEY,l);for(;;){try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){if(l.length<=1)return false;l=l.slice(0,-1)}}}
+// les projets récents vivent dans IndexedDB (store.js), plus dans localStorage qui débordait
+const LST=window.DGStore?DGStore.liste(KEY,r=>r.kind+'|'+r.name):null;
+const lire=()=>{const l=LST?LST.mem:(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}})();return l.slice().sort((a,b)=>(b.t||0)-(a.t||0))};
+function ecrire(l){l=l.slice(0,MAX);if(LST){LST.ecrire(l);return true}try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){return false}}
 const vide=(kind,d)=>!d||(kind=='projet'?vide('2d',d.plan)&&vide('3d',d.model):kind=='2d'?!(d.ents&&d.ents.length):!(d.feats&&d.feats.length));
 // le projet = le plan 2D + la 3D, sous un seul nom
 const lit=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};

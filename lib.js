@@ -2,11 +2,11 @@
 (function(){
 const KEY='drawgene-lib';
 // copie en mémoire + IndexedDB (store.js) : la bibliothèque ne dépend plus seulement de localStorage, qui peut déborder ou se vider
-let MEM=null;
-function load(){if(MEM)return MEM;try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function store(l){MEM=l;window.DGStore&&DGStore.put(KEY,l);try{localStorage.setItem(KEY,JSON.stringify(l))}catch(e){/* localStorage plein : IndexedDB garde tout */}return true}
-addEventListener('dgstore',e=>{if(e.detail.key==KEY){MEM=e.detail.value;listeners.forEach(f=>f())}});
+// la bibliothèque vit dans IndexedDB (store.js) : persistante, partagée entre les fenêtres, jamais perdue sauf si on retire une pièce
 const listeners=[];
+const LST=window.DGStore?DGStore.liste(KEY,x=>x.id,()=>listeners.forEach(f=>f())):null;
+function load(){if(LST)return LST.mem;try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function store(l){if(LST){LST.ecrire(l);return true}try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){return false}}
 const DGLib={
   list:load,
   add(item){const l=load();const i=l.findIndex(x=>x.kind==item.kind&&x.name.toLowerCase()==item.name.toLowerCase());
@@ -61,11 +61,11 @@ const DGLib={
         if(!ghost){ghost=document.createElement('img');ghost.className='dgghost';if(/^data:image\//.test(it.thumb||''))ghost.src=it.thumb;document.body.append(ghost)}ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px'};
       const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(ghost)ghost.remove();
         const r=dropTarget.getBoundingClientRect();
-        if(!moved){onDrop(it,r.left+r.width/2,r.top+r.height/2);return}
+        if(!moved){onDrop(it,r.left+r.width/2,r.top+r.height/2,true);return}
         const over=document.elementFromPoint(ev.clientX,ev.clientY);if(over&&(over==dropTarget||dropTarget.contains(over))&&!box.contains(over))onDrop(it,ev.clientX,ev.clientY)};
       addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
     {const d=box.querySelector('.dos');if(d)d.onclick=async()=>{if(!window.DGDossier||!DGDossier.ok()){alert('Utilisez Chrome ou Edge pour ranger les pièces dans un dossier.');return}const n=await DGDossier.changer();if(!n)return;const k=await DGDossier.relire();render();alert('📁 Dossier « '+n+' » choisi. Les nouvelles pièces y seront enregistrées.'+(k?'\n'+k+' pièce(s) relue(s) depuis ce dossier.':''))}}
-    q.oninput=render;DGLib.onChange(render);addEventListener('storage',e=>{if(e.key==KEY)render()});render();return box}
+    q.oninput=render;DGLib.onChange(render);render();return box}
 };
 window.DGLib=DGLib;
 })();
