@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=56"></script><script src="store.js?v=56"></script><script src="recent.js?v=56"></script><script src="dossier.js?v=56"></script>
-<script src="update.js?v=56"></script>
+<script src="diag.js?v=57"></script><script src="store.js?v=57"></script><script src="recent.js?v=57"></script><script src="dossier.js?v=57"></script>
+<script src="update.js?v=57"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v56</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v57</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=56"></script>
-<script src="lib.js?v=56"></script>
-<script src="panels.js?v=56"></script>
-<script src="cmenu.js?v=56"></script>
-<script src="assistant.js?v=56"></script>
+<script src="units.js?v=57"></script>
+<script src="lib.js?v=57"></script>
+<script src="panels.js?v=57"></script>
+<script src="cmenu.js?v=57"></script>
+<script src="assistant.js?v=57"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1011,6 +1011,7 @@ if(WM.panels.lib&&(WM.panels.lib.hidden||WM.panels.lib.min)){WM.panels.lib.hidde
 $('exBr').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel par la bride exemple ?'))return;snap();example();sel=null;rebuild();fitView()};
 $('exCh').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel par la charpente exemple ?'))return;fetch('exemples/charpente-4-murs.drawgene').then(r=>r.text()).then(t=>openText(t,'Charpente 4 murs.drawgene')).catch(()=>alert('Exemple indisponible hors ligne la première fois.'))};
 DGMenu.group('✏ Créer ▾','Extrusion, révolution, trou, enlèvement',['fExt','fRev','fHole','fCut'],$('tbCreate')).classList.add('adv');
+{const pb=document.createElement('button');pb.textContent='🖨 Imprimer';pb.title='Plans à imprimer : plan complet coté + chaque assemblage + liste des morceaux';pb.onclick=openPlans;$('tbEnd').parentNode.insertBefore(pb,$('tbEnd'))}
 {const nb=document.createElement('button');nb.textContent='📄 Nouveau';nb.title='Nouveau projet 3D vide (efface tout ce qui est à l\'écran)';nb.onclick=()=>$('newB').click();$('tbEnd').parentNode.insertBefore(nb,$('tbEnd'));const ob=document.createElement('button');ob.textContent='📂 Ouvrir';ob.title='Projets récents, ou un fichier de l\'ordinateur';ob.onclick=()=>$('openB').click();$('tbEnd').parentNode.insertBefore(ob,$('tbEnd'))}
 DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, importer, exporter',['newB','openB','saveB','-','plansB','dosB','impB','stlB','objB','pngB'],$('tbEnd'));
 const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','exCh','exBr','houseB','effM','lockAll','colB','winB','treeT','propT'],$('tbEnd'));
@@ -1074,6 +1075,7 @@ $('consB').onclick=()=>dlg?fermer(false):act.cont();
 addEventListener('keydown',e=>{if(e.key=='Escape'&&dlg)fermer(!!0)},true);
 window.ASM={act,ouvrir,fermer,ids};maj();
 })();
+if(/[?&]imprimer=1/.test(location.search))setTimeout(()=>{if(!bodies().length){alert('Rien à imprimer : aucune pièce en 3D.');return}location.href=URL.createObjectURL(new Blob([plansImpression()],{type:'text/html'}))},1200);
 resize();if(!M.lien2D){M.showPlan=true;M.lien2D=1}else if(M.showPlan!==false)M.showPlan=true;const APERCU=/[?&]apercu=1/.test(location.search);if(APERCU)document.body.classList.add('apercu');syncPlan(true);
 </script>
 </body>
