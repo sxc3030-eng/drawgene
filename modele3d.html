@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=55"></script><script src="store.js?v=55"></script><script src="recent.js?v=55"></script><script src="dossier.js?v=55"></script>
-<script src="update.js?v=55"></script>
+<script src="diag.js?v=56"></script><script src="store.js?v=56"></script><script src="recent.js?v=56"></script><script src="dossier.js?v=56"></script>
+<script src="update.js?v=56"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v55</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v56</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
   <span class="sep"></span>
   <button id="repB">🩺 Rapport de problème</button><button id="sugB">💡 Suggestions de la suite (activer / désactiver)</button><button id="exBr">⚙️ Exemple : bride en acier</button><button id="exCh">🪵 Exemple : charpente 4 murs</button><button id="houseB">🏠 Maison 3D depuis le plan</button><button id="effM">🧹 Effacer la maison du plan</button>
   <button id="undoB" title="Annuler (Ctrl+Z)">↶</button><button id="redoB" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
-  <span id="tbEnd"></span><button id="newB">📄 Nouveau</button><button id="saveB">💾 Enregistrer</button><button id="openB">📂 Ouvrir</button><button id="impB">📥 Importer STEP / IGES / STL / OBJ</button><button id="stlB">⬇ Exporter STL (impression 3D)</button><button id="objB">⬇ Exporter OBJ</button><button id="pngB">🖼 Exporter une image PNG</button><button id="dosB">📄 Dossier complet (vue + matériaux)</button>
+  <span id="tbEnd"></span><button id="newB">📄 Nouveau</button><button id="plansB">🖨 Plans à imprimer (plan complet + assemblages)</button><button id="saveB">💾 Enregistrer</button><button id="openB">📂 Ouvrir</button><button id="impB">📥 Importer STEP / IGES / STL / OBJ</button><button id="stlB">⬇ Exporter STL (impression 3D)</button><button id="objB">⬇ Exporter OBJ</button><button id="pngB">🖼 Exporter une image PNG</button><button id="dosB">📄 Dossier complet (vue + matériaux)</button>
   <button id="winB">🪟 Fenêtres…</button><button id="treeT">◧ Panneau de gauche</button><button id="propT">◨ Panneau de droite</button>
   <input type="file" id="file" accept=".drawgene,.json" hidden><input type="file" id="impF" accept=".step,.stp,.iges,.igs,.stl,.obj,.brep" multiple hidden>
 </div>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=55"></script>
-<script src="lib.js?v=55"></script>
-<script src="panels.js?v=55"></script>
-<script src="cmenu.js?v=55"></script>
-<script src="assistant.js?v=55"></script>
+<script src="units.js?v=56"></script>
+<script src="lib.js?v=56"></script>
+<script src="panels.js?v=56"></script>
+<script src="cmenu.js?v=56"></script>
+<script src="assistant.js?v=56"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -860,7 +860,59 @@ tr.cat td{background:#eef3f9;font-weight:700;color:#14315c}tr.tot td{font-weight
 <h2>Nomenclature</h2><table><tr><th>Pièce</th><th class="n">Quantité</th><th class="n">Masse</th></tr>${Object.entries(grp).map(([k,g])=>`<tr><td>${e(k)}</td><td class="n">${g.n}</td><td class="n">${g.kg.toFixed(2)} kg</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="n">${Object.values(grp).reduce((s,g)=>s+g.n,0)}</td><td class="n">${tk.toFixed(1)} kg</td></tr></table>
 <h2>🛒 Liste d'achat</h2><table><tr><th>Article</th><th class="n">Quantité</th><th class="n">Prix u.</th><th class="n">Total</th></tr>${buy||'<tr><td colspan="4">Aucun matériau à acheter.</td></tr>'}<tr class="tot"><td colspan="3">Total estimé (avant taxes)</td><td class="n">${money3(pl.total)}</td></tr></table>
 <p class="note">Bois optimisé sur 8' à 16' avec trait de scie de 3 mm. Feuilles : entières + morceaux regroupés (+15 %). Métal au poids.</p></body></html>`}
+// ---------- Plans à imprimer : plan complet coté, puis chaque assemblage séparé avec ses morceaux numérotés ----------
+function rendu(garder,vue,montrerMaison){group.updateMatrixWorld(true);const B=new THREE.Box3(),cache=[];
+  group.traverse(o=>{if(!o.isMesh&&!o.isLineSegments)return;const ok=o.userData.house?montrerMaison:garder(o);if(!ok){if(o.visible){cache.push(o);o.visible=false}}else if(o.isMesh)B.expandByObject(o)});
+  const hid=[tc,handles,grid,axes,mG,ghostG].filter(Boolean),vis=hid.map(o=>o.visible);hid.forEach(o=>o.visible=false);if(ECART&&ECART.line)ECART.line.visible=false;
+  const old=scene.background;scene.background=new THREE.Color(0xffffff);
+  if(B.isEmpty())B.set(new THREE.Vector3(-500,0,-500),new THREE.Vector3(500,500,500));const C=B.getCenter(new THREE.Vector3()),S0=B.getSize(new THREE.Vector3()),D=Math.max(S0.x,S0.y,S0.z)*3+1000;
+  const oc=new THREE.OrthographicCamera(-1,1,1,-1,1,D*4);if(vue=='dessus'){oc.position.set(C.x,C.y+D,C.z);oc.up.set(0,0,-1)}else{oc.position.set(C.x+D*.8,C.y+D*.7,C.z+D);oc.up.set(0,1,0)}oc.lookAt(C);oc.updateMatrixWorld();
+  const pts=[];for(const x of [B.min.x,B.max.x])for(const y of [B.min.y,B.max.y])for(const z of [B.min.z,B.max.z])pts.push(new THREE.Vector3(x,y,z).applyMatrix4(oc.matrixWorldInverse));
+  let x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x)),y0=Math.min(...pts.map(p=>p.y)),y1=Math.max(...pts.map(p=>p.y));const m=Math.max(x1-x0,y1-y0)*.16+40;x0-=m;x1+=m;y0-=m;y1+=m;
+  const W=1600,H=Math.round(Math.min(1200,Math.max(500,W*(y1-y0)/(x1-x0))));const ar=W/H,cx=(x0+x1)/2,cy=(y0+y1)/2;let hw=(x1-x0)/2,hh=(y1-y0)/2;if(hw/hh>ar)hh=hw/ar;else hw=hh*ar;
+  oc.left=cx-hw;oc.right=cx+hw;oc.top=cy+hh;oc.bottom=cy-hh;oc.updateProjectionMatrix();
+  const sz=R.getSize(new THREE.Vector2()),pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(W,H,false);R.render(scene,oc);const img=R.domElement.toDataURL('image/png');R.setPixelRatio(pr);R.setSize(sz.x,sz.y,false);
+  scene.background=old;hid.forEach((o,i)=>o.visible=vis[i]);cache.forEach(o=>o.visible=true);resize();
+  const proj=v=>{const q=v.clone().project(oc);return{x:(q.x+1)/2*W,y:(1-q.y)/2*H}};return{img,W,H,B,proj}}
+function morceauxDe(ids){const L=[];group.updateMatrixWorld(true);bodies().forEach(f=>{if(ids?!(f.comp!=null&&ids.includes(f.comp)):f.comp!=null)return;let me=null;group.traverse(o=>{if(o.isMesh&&o.userData.id==f.id)me=o});if(!me)return;
+    me.geometry.computeBoundingBox();const s=me.geometry.boundingBox.getSize(new THREE.Vector3()),d=[s.x,s.y,s.z].sort((a,b)=>b-a);const c=f.comp!=null?compOf(f.comp):null;
+    L.push({f,me,nom:c&&c.name&&!/^Extrusion/.test(c.name)?c.name:f.name,d,mat:f.mat,qty:f.qty||1})});return L}
+function plansImpression(){const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),F=v=>DGUnits.fmt(v),nom=e(M.name||'Projet'),date=new Date().toLocaleDateString('fr-CA');
+  const cart=(t,f)=>`<div class="cart"><div>Projet</div><div>${nom}</div><div>Feuille</div><div>${e(t)} · ${f}</div><div>Date</div><div>${date}</div><div>Dessiné par</div><div>drawGene — pensé par un Tech, Eugene</div></div>`;
+  // cotes hors tout sur une vue de dessus (SVG par-dessus l'image)
+  const cotes=(r)=>{const B=r.B,a=r.proj(new THREE.Vector3(B.min.x,B.max.y,B.max.z)),b=r.proj(new THREE.Vector3(B.max.x,B.max.y,B.max.z)),c=r.proj(new THREE.Vector3(B.max.x,B.max.y,B.min.z));const o=28;
+    const lig=(x1,y1,x2,y2,t,vert)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c0392b" stroke-width="2" marker-start="url(#fl)" marker-end="url(#fl)"/><text x="${(x1+x2)/2+(vert?-14:0)}" y="${(y1+y2)/2+(vert?0:34)}" fill="#c0392b" font-size="26" font-weight="700" text-anchor="middle" ${vert?`transform="rotate(-90 ${(x1+x2)/2-14} ${(y1+y2)/2})"`:''}>${t}</text>`;
+    return `<svg viewBox="0 0 ${r.W} ${r.H}" class="sv"><defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 2 L10 5 L0 8z" fill="#c0392b"/></marker></defs>`+
+      lig(a.x,a.y+o,b.x,b.y+o,F(B.max.x-B.min.x))+lig(b.x+o,b.y,c.x+o,c.y,F(B.max.z-B.min.z),1)+`</svg>`};
+  const feuilles=[];const tous=morceauxDe(null).concat(morceauxDe(comps().map(c=>c.id)));
+  // 1) plan complet
+  {const r1=rendu(()=>true,'dessus',true),r2=rendu(()=>true,'iso',true),S0=r2.B.getSize(new THREE.Vector3());
+   feuilles.push(`<section><h1>Plan complet</h1><p class="note">Dimensions hors tout : <b>${F(S0.x)}</b> × <b>${F(S0.z)}</b> × hauteur <b>${F(S0.y)}</b> · ${tous.length} morceau(x)</p>
+   <div class="vue"><img src="${r1.img}">${cotes(r1)}<span class="lb">Vue de dessus</span></div><div class="vue"><img src="${r2.img}"><span class="lb">Vue 3D</span></div>${cart('Plan complet','1')}</section>`)}
+  // 2) chaque assemblage séparé (les pièces seules forment un dernier groupe)
+  const racines=comps().filter(c=>c.parent==null||!compOf(c.parent)),groupes=racines.filter(c=>kids(c).length).map(c=>({nom:c.name,ids:descIds(c)}));
+  const seules=racines.filter(c=>!kids(c).length).flatMap(c=>descIds(c));if(seules.length)groupes.push({nom:groupes.length?'Pièces seules':'Assemblage',ids:seules});
+  groupes.forEach((g,gi)=>{const L=morceauxDe(g.ids);if(!L.length)return;const set=new Set(g.ids);const r=rendu(o=>o.userData.comp!=null&&set.has(o.userData.comp),'iso',false),rt=rendu(o=>o.userData.comp!=null&&set.has(o.userData.comp),'dessus',false);
+    const types={};L.forEach(x=>{const k=x.nom+'|'+x.d.map(v=>Math.round(v)).join('x')+'|'+x.mat;(types[k]=types[k]||{...x,n:0,ids:[]}).n+=x.qty;types[k].ids.push(x)});const T=Object.values(types);
+    const bul=T.flatMap((t,i)=>t.ids.map(x=>{const c=r.proj(new THREE.Box3().setFromObject(x.me).getCenter(new THREE.Vector3()));return`<g><circle cx="${c.x}" cy="${c.y}" r="20" fill="#fff" stroke="#14315c" stroke-width="3"/><text x="${c.x}" y="${c.y}" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="700" fill="#14315c">${i+1}</text></g>`})).join('');
+    feuilles.push(`<section><h1>Assemblage ${gi+1} — ${e(g.nom)}</h1><div class="vue"><img src="${r.img}"><svg viewBox="0 0 ${r.W} ${r.H}" class="sv">${bul}</svg><span class="lb">Vue 3D · repères</span></div>
+     <div class="vue petit"><img src="${rt.img}">${cotes(rt)}<span class="lb">Vue de dessus</span></div>
+     <table><tr><th>Rep.</th><th>Morceau</th><th class="n">Long.</th><th class="n">Larg.</th><th class="n">Ép.</th><th class="n">Qté</th><th>Matière</th></tr>${T.map((t,i)=>`<tr><td><b>${i+1}</b></td><td>${e(UN(t.nom))}</td><td class="n">${F(t.d[0])}</td><td class="n">${F(t.d[1])}</td><td class="n">${F(t.d[2])}</td><td class="n"><b>${t.n}</b></td><td>${e(t.mat||'')}</td></tr>`).join('')}</table>${cart('Assemblage '+(gi+1),gi+2)}</section>`)});
+  // 3) liste complète des morceaux
+  {const types={};tous.forEach(x=>{const k=x.d.map(v=>Math.round(v)).join('x')+'|'+x.mat;(types[k]=types[k]||{...x,n:0}).n+=x.qty});
+   feuilles.push(`<section><h1>Liste de tous les morceaux</h1><table><tr><th>Long.</th><th>Larg.</th><th>Ép.</th><th class="n">Qté</th><th>Matière</th><th>Exemple</th></tr>${Object.values(types).sort((a,b)=>b.d[0]-a.d[0]).map(t=>`<tr><td><b>${F(t.d[0])}</b></td><td>${F(t.d[1])}</td><td>${F(t.d[2])}</td><td class="n"><b>${t.n}</b></td><td>${e(t.mat||'')}</td><td>${e(UN(t.nom))}</td></tr>`).join('')}</table>${cart('Liste des morceaux',feuilles.length+1)}</section>`)}
+  return`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${nom} — plans</title><style>
+body{font:13px/1.4 system-ui,sans-serif;color:#14243d;margin:0;background:#e8edf3}section{background:#fff;max-width:1100px;margin:16px auto;padding:18px 22px;box-shadow:0 2px 10px #0002;page-break-after:always;position:relative}
+h1{font-size:20px;margin:0 0 6px;color:#14315c;border-bottom:3px solid #14315c;padding-bottom:4px}.note{color:#4f6380}.vue{position:relative;border:1px solid #9db3cf;margin:8px 0}.vue img{width:100%;display:block}.vue .sv{position:absolute;inset:0;width:100%;height:100%}
+.vue.petit{width:55%}.lb{position:absolute;left:8px;top:6px;background:#14315c;color:#fff;font-size:11px;padding:2px 8px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin-top:8px}td,th{padding:5px 8px;border-bottom:1px solid #dbe4ef;text-align:left}th{background:#eef3f9}.n{text-align:right}
+.cart{margin:10px 0 0 auto;width:360px;border:2px solid #14315c;display:grid;grid-template-columns:auto 1fr;font:11px monospace}.cart div{padding:3px 8px;border-bottom:1px solid #9db3cf}.cart div:nth-child(odd){color:#4f6380;border-right:1px solid #9db3cf;text-transform:uppercase;font-size:9px}
+.bar{position:sticky;top:0;z-index:2;background:#14315c;color:#fff;padding:8px 20px;display:flex;gap:10px;align-items:center}.bar button{font:600 13px system-ui;padding:6px 14px;border:0;border-radius:6px;cursor:pointer}
+@media print{.bar{display:none}body{background:#fff}section{box-shadow:none;margin:0;max-width:none;padding:6mm}@page{size:letter landscape;margin:8mm}}</style></head><body>
+<div class="bar"><b>🖨 Plans — ${nom}</b><span>${feuilles.length} feuille(s)</span><span style="flex:1"></span><button onclick="print()">🖨 Imprimer / PDF</button></div>${feuilles.join('')}</body></html>`}
+function openPlans(){if(!bodies().length){alert('Rien à imprimer : aucune pièce en 3D.');return}const html=plansImpression(),u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(u,'_blank');if(!w)download((M.name||'plans')+' - plans.html',html,'text/html');$('info').textContent='🖨 Plans ouverts dans un nouvel onglet'}
 function openDossier3D(){const html=dossier3D(),u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(u,'_blank');if(!w)download((M.name||'dossier')+' - dossier.html',html,'text/html');$('info').textContent='📄 Dossier complet ouvert'}
+$('plansB').onclick=openPlans;
 $('cutlB').onclick=()=>{const {res,sheets,other,ANG}=cutList(),P=$('props');showProps();sel=null;selSet=[];tc.detach();let h='<h4>📋 Liste de coupe</h4>',csv=['Type;Longueur planche;Coupes (mm);Chute (mm)'];
   if(!Object.keys(res).length&&!Object.keys(sheets).length&&!other.length){P.innerHTML=h+'<p class="note">Aucune pièce. Ajoutez du 🪵 Bois ou des extrusions rectangulaires.</p>';return}
   Object.entries(res).forEach(([t,{bins,pieces}])=>{const tot=bins.reduce((s,b)=>s+b.len,0),use=pieces.reduce((s,p)=>s+p,0),cnt={};bins.forEach(b=>cnt[b.len]=(cnt[b.len]||0)+1);
@@ -954,12 +1006,13 @@ const aiBox=DGAssist.mount('3d',AITOOLS,modelSummary,{'Menu Créer (Extrusion, R
 const WM=DGPanels.init('3d',$('main'),view,[{id:'tree',title:'Arbre du modèle',el:$('tree'),dock:'left',w:230},{id:'props',title:'Paramètres',el:$('props'),dock:'right',w:290,weight:1.7},{id:'lib',title:'📚 Bibliothèque',el:libBox,dock:'right',w:290,weight:1},{id:'lia',title:'👩 Lia — votre assistante',el:aiBox,hideMin:true,dock:'float',x:Math.max(80,innerWidth-310-360),y:Math.max(60,innerHeight-Math.min(470,innerHeight-110)-12),w:350,h:Math.min(470,innerHeight-110)}]);
 // mode simple : Lia démarre repliée (le bouton 👩 Lia l'ouvre) pour ne pas cacher le dessin
 if(typeof SIMPLE!='undefined'&&SIMPLE&&WM.panels.lia&&!WM.panels.lia.hidden){WM.panels.lia.min=true;WM.layout()}
-if(typeof SIMPLE!='undefined'&&SIMPLE&&WM.panels.lib){WM.panels.lib.hidden=true;WM.layout()}
+// la bibliothèque reste toujours visible en 3D (c'est là qu'on prend les pièces pour assembler)
+if(WM.panels.lib&&(WM.panels.lib.hidden||WM.panels.lib.min)){WM.panels.lib.hidden=false;WM.panels.lib.min=false;WM.layout()}
 $('exBr').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel par la bride exemple ?'))return;snap();example();sel=null;rebuild();fitView()};
 $('exCh').onclick=()=>{if(bodies().length&&!confirm('Remplacer le modèle actuel par la charpente exemple ?'))return;fetch('exemples/charpente-4-murs.drawgene').then(r=>r.text()).then(t=>openText(t,'Charpente 4 murs.drawgene')).catch(()=>alert('Exemple indisponible hors ligne la première fois.'))};
 DGMenu.group('✏ Créer ▾','Extrusion, révolution, trou, enlèvement',['fExt','fRev','fHole','fCut'],$('tbCreate')).classList.add('adv');
 {const nb=document.createElement('button');nb.textContent='📄 Nouveau';nb.title='Nouveau projet 3D vide (efface tout ce qui est à l\'écran)';nb.onclick=()=>$('newB').click();$('tbEnd').parentNode.insertBefore(nb,$('tbEnd'));const ob=document.createElement('button');ob.textContent='📂 Ouvrir';ob.title='Projets récents, ou un fichier de l\'ordinateur';ob.onclick=()=>$('openB').click();$('tbEnd').parentNode.insertBefore(ob,$('tbEnd'))}
-DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, importer, exporter',['newB','openB','saveB','-','dosB','impB','stlB','objB','pngB'],$('tbEnd'));
+DGMenu.group('📁 Fichier ▾','Nouveau, ouvrir, enregistrer, importer, exporter',['newB','openB','saveB','-','plansB','dosB','impB','stlB','objB','pngB'],$('tbEnd'));
 const plusB=DGMenu.group('⋯ Plus ▾','Autres commandes',['repB','sugB','exCh','exBr','houseB','effM','lockAll','colB','winB','treeT','propT'],$('tbEnd'));
 $('winB').onclick=()=>WM.menu(plusB);applyNiveau();$('aiB').onclick=()=>{const p=WM.panels.lia;if(p.hidden||p.min){p.hidden=false;p.min=false;WM.layout();DGAssist.focus()}else{p.min=true;WM.layout()}};$('treeT').onclick=()=>WM.toggleDock('left');$('propT').onclick=()=>WM.toggleDock('right');
 
