@@ -25,10 +25,11 @@ const DGLib={
 .dglib header{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #363a44;cursor:pointer;user-select:none}
 .dglib header b{flex:1;font-size:13px}.dglib header button,.dglib .dgb button{background:#2f333c;border:1px solid #363a44;color:#e6e7ea;border-radius:6px;padding:2px 7px;cursor:pointer;font:inherit}
 .dgb{display:flex;flex-direction:column;min-height:0}.dgb input{box-sizing:border-box;width:calc(100% - 16px);margin:6px 8px;padding:4px 6px;background:#1b1d23;border:1px solid #363a44;border-radius:6px;color:#e6e7ea;font:inherit}
-.dggrid{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;padding:0 8px 8px}
+.dggrid{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;padding:0 8px 8px}
 .dgit{position:relative;background:#1b1d23;border:1px solid #363a44;border-radius:7px;padding:3px;cursor:grab;touch-action:none;user-select:none;text-align:center}
 .dgit:hover{border-color:#3d8bff}.dgit img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block;background:#15171c;border-radius:4px;pointer-events:none}
 .dgit span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;pointer-events:none}
+.dgit .nm{display:block;font-size:13px;color:#fff;padding:2px 2px 0;pointer-events:none;overflow-wrap:anywhere}.dgit .dm{display:block;white-space:normal;margin:2px 0 3px;pointer-events:none}.dgit .dm i small{color:#9aa0ab;font:400 10px system-ui}.dgit .dm i{display:block;font-style:normal;font:600 13px ui-monospace,monospace;color:#ffb020;line-height:1.35}.dgit img{aspect-ratio:auto!important;height:28px;object-fit:contain}
 .dgit .x{position:absolute;top:1px;right:1px;padding:0 4px;font-size:10px;display:none;background:#5a2020;border:0;color:#fff;border-radius:4px;cursor:pointer}.dgit:hover .x{display:block}
 .dgit .bd{position:absolute;top:2px;left:2px;background:#ffb020;color:#000;font-size:9px;padding:0 3px;border-radius:3px;z-index:1}
 .dgempty{padding:10px;color:#9aa0ab;line-height:1.4}
@@ -49,7 +50,9 @@ const DGLib={
       box.querySelector('.cnt').textContent=items.length?'('+items.length+')':'';
       grid.innerHTML=items.length?'':`<div class="dgempty" style="grid-column:1/-1">Vide. Cliquez <b>Enregistrer</b> : la pièce apparaît ici.<br>Ensuite, glissez-la dans le dessin pour l'assembler.</div>`;
       items.forEach(it=>{const d=document.createElement('div');d.className='dgit';d.title=it.name+'\nGlisser dans le dessin pour l\'ajouter';
-        d.innerHTML=`${it.sub=='asm'?'<b class="bd">ASM</b>':''}<img alt=""><span></span><button class="x" title="Retirer de la bibliothèque">✕</button>`;d.querySelector('span').textContent=it.name;if(/^data:image\//.test(it.thumb||''))d.querySelector('img').src=it.thumb;
+        d.innerHTML=`${it.sub=='asm'?'<b class="bd">ASM</b>':''}<b class="nm"></b><span class="dm"></span><img alt=""><button class="x" title="Retirer de la bibliothèque">✕</button>`;
+        {const k=it.name.indexOf(' — ');const titre=k>=0?it.name.slice(0,k):(/×/.test(it.name)?'':it.name),dims=k>=0?it.name.slice(k+3):(/×/.test(it.name)?it.name:'');
+         d.querySelector('.nm').textContent=titre||'Pièce';d.querySelector('.dm').innerHTML=dims?(()=>{const D=dims.split(' × '),E=D.length==3?['Long.','Larg.','Ép.']:D.length==2?['Long.','Larg.']:[''];return D.map((x,i)=>'<i><small>'+(E[i]||'')+'</small> '+x.replace(/[&<>]/g,'')+'</i>').join('')})():''}if(/^data:image\//.test(it.thumb||''))d.querySelector('img').src=it.thumb;
         d.querySelector('.x').onpointerdown=e=>e.stopPropagation();
         d.querySelector('.x').onclick=e=>{e.stopPropagation();if(confirm('Retirer « '+it.name+' » de la bibliothèque ?'))DGLib.remove(it.id)};
         d.onpointerdown=e=>startDrag(e,it,d);grid.append(d)})}
