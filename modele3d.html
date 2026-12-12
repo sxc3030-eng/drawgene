@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v50</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v51</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -327,8 +327,10 @@ function conProps(P,k){const a=compOf(k.a.comp),b=compOf(k.b.comp);P.innerHTML=`
   $('kT').onchange=()=>{snap();k.type=$('kT').value;rebuild()};$('kO').onchange=()=>{const v=parseFloat($('kO').value.replace(',','.'));if(isFinite(v)){snap();k.off=v}rebuild()};
   $('kF').onclick=()=>{snap();k.flip=!k.flip;rebuild()};$('kX').onclick=()=>{snap();M.cons=cons().filter(x=>x!==k);sel=null;rebuild()}}
 function groundComp(c){const g=[];group.traverse(o=>{if(o.userData.comp!=null&&descIds(c).includes(o.userData.comp)&&o.isMesh)g.push(o)});if(!g.length)return;const b=new THREE.Box3();g.forEach(o=>b.expandByObject(o));const W=worldMat(rootOf(c));W.premultiply(new THREE.Matrix4().makeTranslation(0,-b.min.y,0));setWorld(rootOf(c),W)}
+// défait un groupe (sous-assemblage) : chaque pièce redevient indépendante, à sa place
+function dissocier(c){const k=kids(c);if(!k.length)return;snap();M.locked=false;c.locked=false;k.forEach(x=>{const W=worldMat(x);x.locked=false;x.parent=c.parent;if(x.parent==null)delete x.parent;setWorld(x,W)});if(!bodies().some(b=>b.comp==c.id))M.comps=comps().filter(x=>x!==c);sel=null;selSet=[];rebuild();$('info').textContent='🧩 Groupe dissocié : chaque pièce se choisit et se supprime seule'}
 function deleteComps(ids){const all=new Set();ids.forEach(id=>{const c=compOf(id);if(c)descIds(c).forEach(i=>all.add(i))});
-  if([...all].some(i=>isLocked(compOf(i)))){alert('Une pièce verrouillée ne peut pas être supprimée. Déverrouillez-la d\'abord.');return}
+  if([...all].some(i=>isLocked(compOf(i)))){if(!confirm('Cette pièce est fixée ou verrouillée.\nLa supprimer quand même ?'))return;M.locked=false;[...all].forEach(i=>{const c=compOf(i);if(c){c.locked=false;let x=c;while(x){x.locked=false;x=x.parent!=null?compOf(x.parent):null}}})}
   snap();const fids=new Set(M.feats.filter(f=>all.has(f.comp)).map(f=>f.id));M.feats=M.feats.filter(f=>!fids.has(f.id)&&!fids.has(f.parent));M.comps=comps().filter(c=>!all.has(c.id));
   M.cons=cons().filter(k=>!all.has(k.a.comp)&&!all.has(k.b.comp));sel=null;selSet=[];rebuild()}
 
@@ -575,7 +577,7 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
   else if(e.key=='Escape'&&SUG){sugDismiss=SUG.key;updateSuggest()}},true);
 
 // ---------- Suppression et menu clic droit ----------
-function deleteFeat(f){if(!f)return;const c=f.comp&&compOf(f.comp)||(fid(f.parent)&&fid(f.parent).comp&&compOf(fid(f.parent).comp));if(c&&isLocked(c)){alert('Cette pièce est verrouillée. Déverrouillez-la d\'abord.');return}
+function deleteFeat(f){if(!f)return;const c=f.comp&&compOf(f.comp)||(fid(f.parent)&&fid(f.parent).comp&&compOf(fid(f.parent).comp));if(c&&isLocked(c)){if(!confirm('Cette pièce est fixée ou verrouillée.\nLa supprimer quand même ?'))return;M.locked=false;let x=c;while(x){x.locked=false;x=x.parent!=null?compOf(x.parent):null}}
   snap();M.feats=M.feats.filter(x=>x.id!=f.id&&x.parent!=f.id);if(c&&!bodies().some(b=>b.comp==c.id)&&!kids(c).length){M.comps=comps().filter(x=>x!==c);M.cons=cons().filter(k=>k.a.comp!=c.id&&k.b.comp!=c.id)}sel=null;rebuild();$('info').textContent='🗑 Supprimé — Ctrl+Z pour annuler'}
 function deleteSelection(){if(sel=='house'){M.showPlan=false;sel=null;syncPlan(false);$('info').textContent='🏠 Plan masqué en 3D (le plan 2D est intact)';return}if(typeof sel=='string'&&sel.startsWith('imp')){imports.splice(+sel.slice(3),1);sel=null;rebuild();return}if(selSet.length){deleteComps(selSet);return}const c=selComp();if(c){deleteComps([c.id]);return}const k=selCon();if(k){snap();M.cons=cons().filter(x=>x!==k);sel=null;rebuild();return}const f=fid(sel);if(f)deleteFeat(f)}
 function unlockAll(){snap();M.locked=false;comps().forEach(c=>c.locked=false);rebuild();$('info').textContent='🔓 Tout est déverrouillé'}
@@ -592,8 +594,9 @@ function ctx3(e){const r=R.domElement.getBoundingClientRect();ray.setFromCamera(
       {icon:'✂',label:'Couper « '+B.name+' » contre « '+A.name+' »',action:()=>doCut(()=>buttCut(B,A),'✂ « '+B.name+' » coupée contre « '+A.name+' »')},'-')}
   if(selSet.length>1&&(!C||selSet.includes(RT.id))){items.push({head:selSet.length+' composants'},{icon:'🗑',label:'Supprimer la sélection',key:'Suppr',danger:true,action:()=>deleteComps(selSet)},{icon:'🧩',label:'Fusionner en sous-assemblage',action:()=>{sel='multi';rebuild();$('mF')&&$('mF').click()}},{icon:'📋',label:'Copier',key:'Ctrl+C',action:()=>copySel(selSet)},'-')}
   else if(C){const lk=isLocked(C);items.push({head:C.name+(lk?' 🔒':'')},
-      {icon:'🗑',label:'Supprimer « '+C.name+' »',key:'Suppr',danger:true,disabled:lk,action:()=>deleteComps([C.id])});
-    if(RT!==C)items.push({icon:'🗑',label:'Supprimer tout « '+RT.name+' »',danger:true,disabled:isLocked(RT),action:()=>deleteComps([RT.id])});
+      {icon:'🗑',label:'Supprimer '+(RT!==C?'seulement ':'')+'« '+C.name+' »',key:'Suppr',danger:true,action:()=>deleteComps([C.id])});
+    if(RT!==C)items.push({icon:'🗑',label:'Supprimer tout le groupe « '+RT.name+' »',danger:true,action:()=>deleteComps([RT.id])});
+    if(kids(RT).length)items.push({icon:'🧩',label:'Dissocier le groupe « '+RT.name+' » (pièces séparées)',action:()=>dissocier(RT)});
     if(RT!==C)items.push({icon:'📋',label:'Copier l\'ensemble « '+RT.name+' »',action:()=>{copySel([RT.id]);$('info').textContent='📋 Ensemble copié — Ctrl+V'}});
     {const pf=plankOf(C);if(pf&&hasCut(pf))items.push({icon:'⬜',label:'Remettre les coupes d\'équerre',disabled:lk,action:()=>{snap();delete pf.cut;rebuild()}})}
     items.push({icon:'📋',label:RT!==C?'Copier cette pièce seule':'Copier',key:'Ctrl+C',action:()=>{copySel([C.id],true);$('info').textContent='📋 Copié'}},
