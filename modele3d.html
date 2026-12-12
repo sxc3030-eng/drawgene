@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=63"></script><script src="store.js?v=63"></script><script src="recent.js?v=63"></script><script src="dossier.js?v=63"></script>
-<script src="update.js?v=63"></script>
+<script src="diag.js?v=64"></script><script src="store.js?v=64"></script><script src="recent.js?v=64"></script><script src="dossier.js?v=64"></script>
+<script src="update.js?v=64"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v63</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v64</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=63"></script>
-<script src="lib.js?v=63"></script>
-<script src="panels.js?v=63"></script>
-<script src="cmenu.js?v=63"></script>
-<script src="assistant.js?v=63"></script>
+<script src="units.js?v=64"></script>
+<script src="lib.js?v=64"></script>
+<script src="panels.js?v=64"></script>
+<script src="cmenu.js?v=64"></script>
+<script src="assistant.js?v=64"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -152,8 +152,8 @@ const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.s
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a1d23);
 const cam=new THREE.PerspectiveCamera(40,1,0.1,1e6);cam.position.set(200,160,220);
 const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;
-// souris façon CAO : gauche = choisir / rectangle de sélection, droite glissée = tourner la vue, molette enfoncée = déplacer la vue, molette = zoom
-ctl.mouseButtons={LEFT:-1,MIDDLE:THREE.MOUSE.PAN,RIGHT:THREE.MOUSE.ROTATE};
+// souris : gauche = choisir / rectangle de sélection, droite glissée = DÉPLACER la vue (Maj+droite = tourner), molette enfoncée = tourner, molette = zoom
+ctl.mouseButtons={LEFT:-1,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.PAN};ctl.screenSpacePanning=true;
 const tc=new THREE.TransformControls(cam,R.domElement);tc.setSpace('world');tc.setSize(.9);tc.setRotationSnap(15*Math.PI/180);
 tc.addEventListener('dragging-changed',e=>{ctl.enabled=!e.value});
 scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.75));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(1,2,1.5);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.3);dl2.position.set(-1,-.5,-1);scene.add(dl2);
@@ -355,7 +355,7 @@ function renderProps(){const P=$('props'),f=fid(sel),c=selComp();
   <b>Comme Pro/E :</b> chaque fonction garde ses cotes. Changez une valeur → la pièce est régénérée.<br><br>
   • <b>Extrusion</b> : profil (rectangle avec congés, cercle, polygone) + profondeur.<br>• <b>Révolution</b> : profil « rayon,hauteur » tourné autour de l'axe.<br>
   • <b>Trou</b> : traversant, avec motif linéaire ou circulaire.<br>• <b>Enlèvement</b> : découpe traversante (rainure, fenêtre, poche).<br><br>
-  Souris : gauche = choisir (glisser dans le vide = rectangle de sélection), droite glissée = tourner la vue, molette enfoncée = déplacer la vue, molette = zoom. Tactile : 1 doigt = tourner, 2 doigts = zoom/déplacer.<br>📏 Mesurer : cliquez 2 points pour la distance.</p>${massTable()}`;return}
+  Souris : gauche = choisir (glisser dans le vide = rectangle de sélection), droite glissée = déplacer la vue, Maj + droite (ou molette enfoncée) = tourner la vue, molette = zoom. Tactile : 1 doigt = tourner, 2 doigts = zoom/déplacer.<br>📏 Mesurer : cliquez 2 points pour la distance.</p>${massTable()}`;return}
   const F=[];const L=(lb,k,kind='num',opts)=>F.push({lb,k,kind,opts});
   L('Nom','name','txt');
   if(f.type=='extrude'||f.type=='revolve'){L('Plan d\'esquisse','plane','sel',PLANES)}
