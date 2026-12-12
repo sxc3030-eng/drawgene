@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v47</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v48</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -392,7 +392,7 @@ function click(p){const P=pts,last=P[P.length-1];
   switch(tool){
   case'wall':case'line':if(!last){chain={start:{...p},n:0,tool}}if(last&&dist(last,p)>0.01){if(chain)chain.n++;snap0();if(tool=='wall')add({type:'wall',a:{...last},b:{...p},t:S.cfg.wallT,h:S.cfg.wallH,mat:S.cfg.wallMat});else add({type:'line',a:{...last},b:{...p}});pts=[p];changed()}else if(!last)pts=[p];break;
   case'measure':if(last){$('sInfo').textContent='Distance: '+fmt(dist(last,p))+'  ΔX '+fmt(p.x-last.x)+'  ΔY '+fmt(last.y-p.y)+'  Angle '+angDeg(last,p)+'°';alertBox('📐 '+fmt(dist(last,p))+'  ('+angDeg(last,p)+'°)');pts=[]}else pts=[p];break;
-  case'rect':if(last){if(Math.abs(p.x-last.x)>0&&Math.abs(p.y-last.y)>0){snap0();add({type:'rect',a:{...last},b:{...p},role:defRole(shapeCenterRP(last,p))});changed()}pts=[]}else pts=[p];break;
+  case'rect':if(last){if(Math.abs(p.x-last.x)>0&&Math.abs(p.y-last.y)>0){snap0();const nr=add({type:'rect',a:{...last},b:{...p},role:defRole(shapeCenterRP(last,p))});sel=nr.id;msel=[];changed();renderProps();try{const pp=WM.panels.props;if(pp&&(pp.hidden||pp.min)){pp.hidden=false;pp.min=false;WM.layout()}}catch(x){}}pts=[]}else pts=[p];break;
   case'circle':if(last){const r=dist(last,p);if(r>0){snap0();add({type:'circle',c:{...last},r,role:defRole(last)});changed()}pts=[]}else pts=[p];break;
   case'room':case'poly':if(P.length>2&&dist(W2S(P[0]),W2S(p))<12){finish();break}pts.push(p);break;
   case'dim':pts.push(p);if(pts.length==3){snap0();const d=add({type:'dim',a:{...pts[0]},b:{...pts[1]},o:{...pts[2]}});const ra=findRef(pts[0],d),rb=findRef(pts[1],d);if(ra)d.aRef=ra;if(rb)d.bRef=rb;pts=[];changed();if(ra||rb)alertBox('🔗 Cote liée à la pièce : elle suivra ses changements')}break;
@@ -515,16 +515,38 @@ function ctxMenu(ev,sp){const w=S2W(sp);if(pts.length){DGMenu.show(ev.clientX,ev
   DGMenu.show(ev.clientX,ev.clientY,items)}
 
 // ---------- Propriétés ----------
+// ---------- Pièce dessinée en 2D → pièce 3D rangée dans la bibliothèque (pour tous les projets) ----------
+const epDefaut=()=>S.mode=='bat'?38.1:(S.cfg.ep||10),matDefaut=()=>S.mode=='bat'?'bois':(S.cfg.metal||'acier');
+function creerPiece(e){const ep=+(e.ep??epDefaut())||10,mat=e.mat||matDefaut(),C=shapeCenter(e),r=v=>Math.round(v*100)/100;
+  const pts=e.type=='rect'?rectPts(e):e.pts;let dims,prof;
+  if(e.type=='circle'){dims='Ø'+fmt(e.r*2);prof={profile:'circle',d:r(e.r*2),u:0,v:0,pts:''}}
+  else{const X=pts.map(p=>p.x),Y=pts.map(p=>p.y),Lx=Math.max(...X)-Math.min(...X),Ly=Math.max(...Y)-Math.min(...Y);dims=fmt(Math.max(Lx,Ly))+' × '+fmt(Math.min(Lx,Ly));
+    prof=e.type=='rect'?{profile:'rect',w:r(Lx),h:r(Ly),u:0,v:0,pts:''}:{profile:'poly',pts:pts.map(q=>r(q.x-C.x)+','+r(-(q.y-C.y))).join('; '),u:0,v:0}}
+  const nom=(e.name?e.name+' — ':'')+dims+' × '+fmt(ep);
+  const f={id:1,type:'extrude',name:nom,plane:'XZ',x:0,y:0,z:0,sym:false,r:0,w:10,h:10,d:10,...prof,depth:r(ep),mat,qty:1,on:true};const feats=[f];let n=2;
+  S.ents.filter(h=>isShape(h)&&h.role=='trou'&&h!==e&&shapeContains(e,shapeCenter(h))).forEach(h=>{if(h.type=='circle')feats.push({id:n++,type:'hole',name:'Trou Ø'+fmt(h.r*2),parent:1,d:r(h.r*2),u:r(h.c.x-C.x),v:r(-(h.c.y-C.y)),pattern:'none',n:1,du:0,dv:0,pr:0,cb:0,cbd:0,on:true});
+    else{const q=h.type=='rect'?rectPts(h):h.pts;feats.push({id:n++,type:'cut',name:'Découpe',parent:1,plane:'XZ',x:0,y:0,z:0,profile:'poly',pts:q.map(p=>r(p.x-C.x)+','+r(-(p.y-C.y))).join('; '),on:true})}});
+  // vignette : la pièce vue de biais
+  const cv2=document.createElement('canvas');cv2.width=160;cv2.height=120;const g=cv2.getContext('2d');g.fillStyle='#15171c';g.fillRect(0,0,160,120);
+  const W0=e.type=='circle'?e.r*2:Math.max(...pts.map(p=>p.x))-Math.min(...pts.map(p=>p.x)),H0=e.type=='circle'?e.r*2:Math.max(...pts.map(p=>p.y))-Math.min(...pts.map(p=>p.y));
+  const k=110/Math.max(W0+H0*.5,1),dz=Math.max(3,Math.min(30,ep*k)),ox=25,oy=40+dz,col={bois:'#c9a46a',acier:'#9aa3ad',inox:'#c8cdd2',alu:'#d5d9de',laiton:'#c9a640',cuivre:'#c77a4a',pvc:'#e8e8e8',acrylique:'#9fd4ff',beton:'#a0a0a0'}[mat]||'#9aa3ad';
+  const P2=(x,y,z)=>[ox+x*k+y*k*.5,oy+y*k*.35-z];g.lineWidth=1;g.strokeStyle='#111';
+  const face=(p,c)=>{g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.closePath();g.fillStyle=c;g.fill();g.stroke()};
+  face([P2(0,H0,0),P2(W0,H0,0),P2(W0,H0,dz),P2(0,H0,dz)],col);face([P2(W0,0,0),P2(W0,H0,0),P2(W0,H0,dz),P2(W0,0,dz)],col);face([P2(0,0,dz),P2(W0,0,dz),P2(W0,H0,dz),P2(0,H0,dz)],col);
+  g.fillStyle='rgba(255,255,255,.25)';face([P2(0,0,dz),P2(W0,0,dz),P2(W0,H0,dz),P2(0,H0,dz)],'rgba(255,255,255,.18)');
+  DGLib.add({kind:'3d',name:nom,sub:'prt',data:{feats,comps:[],nid:n+1,name:nom},thumb:cv2.toDataURL('image/png')});
+  alertBox('✔ « '+nom+' » est dans la bibliothèque. Pour l\'assembler : 3D → 📥 Placer → Bibliothèque.')}
 function renderProps(){const P=$('props'),e=byId(sel);
   if(msel.length>1){P.innerHTML=`<h4>${msel.length} éléments sélectionnés</h4><div class="bk" style="display:flex;gap:6px;flex-wrap:wrap"><button id="msD">🗑 Supprimer</button><button id="msG">🧩 Grouper</button><button id="msC">📋 Copier</button></div><p class="note">Glissez un élément sélectionné pour tout déplacer. Flèches du clavier aussi. Clic droit pour plus d'options.</p>`;$('msD').onclick=deleteSel;$('msG').onclick=groupSel;$('msC').onclick=copySel2;return}
   if(!e){P.innerHTML=`<h4>Aucune sélection</h4><p class="note">Choisissez un outil à gauche et dessinez.<br><br><b>Astuces</b><br>• Pendant un tracé, tapez une longueur au clavier puis Entrée (ex: <code>3600</code>, <code>12'6</code>, <code>2.4m</code>, <code>3000&lt;90</code> = longueur à 90°).<br>• Rectangle : <code>1200,800</code>.<br>• Shift ou F8 = orthogonal. F9 = aimant grille.<br>• Molette/pincer = zoom, clic droit = terminer.</p>`;return}
   const F=[];const L=(lb,get,set,kind='len',opts)=>F.push({lb,get,set,kind,opts});
   if(e.type=='wall'||e.type=='line'){L('Longueur',()=>dist(e.a,e.b),v=>{const d=dist(e.a,e.b)||1;e.b={x:e.a.x+(e.b.x-e.a.x)/d*v,y:e.a.y+(e.b.y-e.a.y)/d*v}});L('Angle (°)',()=>angDeg(e.a,e.b),v=>{const d=dist(e.a,e.b),a=-v*Math.PI/180;e.b={x:e.a.x+Math.cos(a)*d,y:e.a.y+Math.sin(a)*d}},'num')}
   if(e.type=='wall'){L('Épaisseur',()=>e.t,v=>e.t=v);L('Hauteur',()=>e.h,v=>e.h=v);L('Matériau',()=>e.mat,v=>e.mat=v,'sel',WALLMAT)}
-  if(e.type=='rect'){L('Largeur',()=>Math.abs(e.b.x-e.a.x),v=>e.b.x=e.a.x+Math.sign(e.b.x-e.a.x||1)*v);L('Hauteur',()=>Math.abs(e.b.y-e.a.y),v=>e.b.y=e.a.y+Math.sign(e.b.y-e.a.y||1)*v)}
+  if(e.type=='rect'){L('Longueur',()=>Math.abs(e.b.x-e.a.x),v=>e.b.x=e.a.x+Math.sign(e.b.x-e.a.x||1)*v);L('Largeur',()=>Math.abs(e.b.y-e.a.y),v=>e.b.y=e.a.y+Math.sign(e.b.y-e.a.y||1)*v)}
   if(e.type=='circle'){L('Diamètre',()=>e.r*2,v=>e.r=v/2);L('Centre X',()=>e.c.x,v=>e.c.x=v);L('Centre Y',()=>-e.c.y,v=>e.c.y=-v)}
-  if(isShape(e)){L('Rôle',()=>e.role,v=>e.role=v,'sel',{contour:'Contour de pièce',trou:'Trou / découpe',trait:'Trait simple',construction:'Construction (pointillé)'});
-    if(e.role=='contour'){L('Matériau',()=>e.mat||S.cfg.metal,v=>e.mat=v,'sel',Object.fromEntries(Object.keys(DENS).map(k=>[k,k])));L('Épaisseur',()=>e.ep??S.cfg.ep,v=>e.ep=v);L('Quantité',()=>e.qty||1,v=>e.qty=Math.max(1,Math.round(v)),'num');L('Nom',()=>e.name||'',v=>e.name=v,'txt')}}
+  if(isShape(e)){if(e.role!='trou'){L('Épaisseur',()=>e.ep??epDefaut(),v=>e.ep=v);L('Matière',()=>e.mat||matDefaut(),v=>e.mat=v,'sel',Object.fromEntries(Object.keys(DENS).map(k=>[k,k])));L('Nom de la pièce',()=>e.name||'',v=>e.name=v,'txt')}
+    if(!SIMPLE||e.role)L('Rôle',()=>e.role,v=>e.role=v,'sel',{contour:'Contour de pièce',trou:'Trou / découpe',trait:'Trait simple',construction:'Construction (pointillé)'});
+    if(!SIMPLE&&e.role=='contour')L('Quantité',()=>e.qty||1,v=>e.qty=Math.max(1,Math.round(v)),'num')}
   if(e.type=='room'){L('Nom',()=>e.name,v=>e.name=v,'txt');L('Revêtement',()=>e.floor||'plancher',v=>e.floor=v,'sel',{plancher:'Plancher',ceramique:'Céramique',beton:'Béton (dalle)',aucun:'Aucun'})}
   if(e.type=='door'||e.type=='window'){L('Largeur',()=>e.w,v=>e.w=v);L('Hauteur',()=>e.h,v=>e.h=v);if(e.type=='door')L('Inverser ouverture',()=>e.flip?'1':'0',v=>e.flip=v=='1','sel',{0:'Non',1:'Oui'})}
   if(e.type=='text'){L('Texte',()=>e.s,v=>e.s=v,'txt');L('Taille',()=>e.size,v=>e.size=v)}
@@ -534,6 +556,7 @@ function renderProps(){const P=$('props'),e=byId(sel);
   F.forEach((f,i)=>{const v=f.get();let inp;
     if(f.kind=='sel')inp=`<select data-i="${i}">${Object.entries(f.opts).map(([k,l])=>`<option value="${k}" ${k==v?'selected':''}>${l}</option>`).join('')}</select>`;
     else inp=`<input type="text" data-i="${i}" value="${f.kind=='len'?fmt(v,1):String(v).replace(/"/g,'&quot;')}">`;h+=`<div class="f"><span>${f.lb}</span>${inp}</div>`});
+  if(isShape(e)&&e.role!='trou')h+=`<button id="mkP" style="width:100%;margin:8px 0;padding:10px;background:#3d8bff;border:0;color:#fff;border-radius:8px;font:600 14px system-ui;cursor:pointer">➕ Créer la pièce dans la bibliothèque</button><p class="note" style="margin-top:0">La pièce reste dans la bibliothèque pour tous vos projets. En 3D : 📥 Placer → Bibliothèque pour l'assembler.</p>`;
   if(isShape(e))h+=`<p class="note">Surface : ${fmtA(shapeArea(e))}<br>Périmètre : ${fmt(shapePerim(e))}</p>`;
   if(e.type=='room')h+=`<p class="note">Surface : ${fmtA(polyArea(e.pts))}<br>Périmètre : ${fmt(polyPerim(e.pts))}</p>`;
   if(e.type=='dim')h+=`<p class="note">${e.aRef||e.bRef?'🔗 Cote liée à '+[e.aRef,e.bRef].filter(Boolean).map(r=>{const x=byId(r.id);return x?(ENAME[x.type]||x.type)+' #'+x.id:'?'}).join(' et ')+' : elle suit la pièce et s\'efface avec elle.':'Cote libre (non liée). Astuce : créez-la en cliquant sur des points de pièces (coins, centres, extrémités) pour qu\'elle suive.'}<br>Changer la valeur étire le dessin : ce qui est au bout de la cote se déplace.</p>`;
@@ -545,6 +568,7 @@ function renderProps(){const P=$('props'),e=byId(sel);
   P.querySelectorAll('[data-i]').forEach(el=>el.onchange=()=>{const f=F[el.dataset.i];let v=el.value;
     if(f.kind=='len'){v=parseLen(v);if(isNaN(v)||v<0){renderProps();return}}else if(f.kind=='num'){v=parseFloat(v.replace(',','.'));if(isNaN(v)){renderProps();return}}
     snap0();f.set(v);attachOpenings();changed()});
+  if($('mkP'))$('mkP').onclick=()=>creerPiece(e);
   $('delB').onclick=()=>{snap0();const g=e.grp;S.ents=S.ents.filter(x=>x.id!=sel&&!(g&&x.grp==g));sel=null;changed()};
   $('lyS').onchange=()=>{snap0();const v=+$('lyS').value;(e.grp?S.ents.filter(x=>x.grp==e.grp):[e]).forEach(x=>x.layer=v);S.curLayer=v;renderTabs();changed()};
   if(e.grp)$('ungB').onclick=()=>{snap0();const g=e.grp;S.ents.forEach(x=>{if(x.grp==g){delete x.grp;delete x.grpName}});changed()};

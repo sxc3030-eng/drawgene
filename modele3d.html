@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v47</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v48</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -702,7 +702,7 @@ function effacerMaison(){if(!confirm('Effacer la maison du plan 2D ?\nVos pièce
 // ---------- Pièces dessinées en 2D → pièces d'assemblage 3D (façon Pro/E) ----------
 // Chaque forme fermée du plan (mode Pièce mécanique, ou rôle « contour ») devient une pièce 3D LIÉE à son dessin :
 // sa forme, ses trous, son épaisseur et sa matière suivent la 2D ; sa place dans l'assemblage se règle en 3D et ne bouge plus ensuite.
-function lier2D(){const P=readPlan();if(!P||!P.ents)return false;const cfg=P.cfg||{};
+function lier2D(){return false;const P=readPlan();if(!P||!P.ents)return false;const cfg=P.cfg||{};
   const vis=e=>!(P.layers&&P.layers.find(l=>l.id==e.layer&&l.visible===false));
   const forme=e=>['rect','circle','poly'].includes(e.type)&&vis(e)&&(e.type!='poly'||(e.pts&&e.pts.length>2));
   const pts=e=>e.type=='rect'?[{x:e.a.x,y:e.a.y},{x:e.b.x,y:e.a.y},{x:e.b.x,y:e.b.y},{x:e.a.x,y:e.b.y}]:e.pts;
@@ -981,6 +981,7 @@ function msg(t){$('info').textContent=t}
 const act={
   placer(b){const r=b.getBoundingClientRect();DGMenu.show(r.left,r.bottom+4,[{head:'Placer une pièce'},
     {icon:'🪵',label:'Bois de construction (2x4, 2x6, feuilles…)',action:()=>$('woodB').click()},
+    ...(()=>{const L=DGLib.list().filter(x=>x.kind=='3d'&&x.data&&x.data.feats&&x.data.feats.length).slice(0,12);return L.length?[{head:'Mes pièces (bibliothèque)'},...L.map(it=>({icon:'🧩',label:it.name,action:()=>{const r=R.domElement.getBoundingClientRect();insert3D(it,r.left+r.width/2,r.top+r.height/2)}})),'-']:[]})(),
     {icon:'📚',label:'Depuis la bibliothèque (glisser dans la vue)',action:()=>{const p=WM.panels.lib;if(p){p.hidden=false;p.min=false;WM.layout()}msg('📚 Glissez une pièce de la bibliothèque dans la vue 3D')}},
     {icon:'📂',label:'Importer un fichier (STEP d\'Inventor, STL, OBJ…)',action:()=>$('impB').click()},
     {icon:'⬆',label:'Nouvelle pièce par extrusion',action:()=>$('fExt').click()},
