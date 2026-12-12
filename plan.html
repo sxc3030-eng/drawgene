@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=59"></script><script src="store.js?v=59"></script><script src="recent.js?v=59"></script><script src="dossier.js?v=59"></script>
-<script src="update.js?v=59"></script>
+<script src="diag.js?v=60"></script><script src="store.js?v=60"></script><script src="recent.js?v=60"></script><script src="dossier.js?v=60"></script>
+<script src="update.js?v=60"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v59</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v60</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js?v=59"></script>
-<script src="lib.js?v=59"></script>
-<script src="panels.js?v=59"></script>
-<script src="cmenu.js?v=59"></script>
-<script src="assistant.js?v=59"></script>
+<script src="units.js?v=60"></script>
+<script src="lib.js?v=60"></script>
+<script src="panels.js?v=60"></script>
+<script src="cmenu.js?v=60"></script>
+<script src="assistant.js?v=60"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -267,7 +267,7 @@ function ecrire3(M3){try{localStorage.setItem('planpro3d',JSON.stringify(M3))}ca
 function move3(ids,d){const M3=lire3();ids.forEach(id=>{if(typeof id=='string'&&id[0]=='f'){const f=(M3.feats||[]).find(x=>x.id==+id.slice(1));if(f){f.x=Math.round((f.x||0)+d.x);f.z=Math.round((f.z||0)+d.y)}}
     else{const c=(M3.comps||[]).find(x=>x.id==id);if(c){c.x=Math.round((c.x||0)+d.x);c.z=Math.round((c.z||0)+d.y)}}});
   VUE3D.forEach(p=>{if(ids.includes(p.id)){p.x0+=d.x;p.x1+=d.x;p.y0+=d.y;p.y1+=d.y}});ecrire3(M3)}
-function del3(ids){const M3=lire3();const tous=new Set();const desc=id=>{tous.add(id);(M3.comps||[]).filter(c=>c.parent==id).forEach(c=>desc(c.id))};
+function del3(ids){if(!ids.length)return;if(!confirm((ids.length>1?ids.length+' pièces 3D':'Cette pièce 3D')+' : la retirer aussi de l\'assemblage 3D ?\n\n(La 3D est protégée : rien n\'est retiré sans votre accord. La pièce reste dans la bibliothèque.)'))return;const M3=lire3();const tous=new Set();const desc=id=>{tous.add(id);(M3.comps||[]).filter(c=>c.parent==id).forEach(c=>desc(c.id))};
   ids.forEach(id=>{if(typeof id=='string'&&id[0]=='f'){const n=+id.slice(1);M3.feats=M3.feats.filter(f=>f.id!=n&&f.parent!=n)}else desc(id)});
   const fs=new Set(M3.feats.filter(f=>tous.has(f.comp)).map(f=>f.id));M3.feats=M3.feats.filter(f=>!fs.has(f.id)&&!fs.has(f.parent));M3.comps=(M3.comps||[]).filter(c=>!tous.has(c.id));
   M3.cons=(M3.cons||[]).filter(k=>!tous.has(k.a.comp)&&!tous.has(k.b.comp));VUE3D=VUE3D.filter(p=>!ids.includes(p.id));ecrire3(M3);SEL3=[];renderProps();draw();alertBox('🗑 Pièce(s) retirée(s) de l\'assemblage (elles restent dans la bibliothèque)')}function lireVue3D(){try{VUE3D=JSON.parse(localStorage.getItem('drawgene-vue3d')||'[]')}catch(e){VUE3D=[]}}lireVue3D();
@@ -395,7 +395,7 @@ const up=e=>{pointers.delete(e.pointerId);magHint=null;if(pointers.size<2)pinch=
   if(boxS){const B=boxS;boxS=null;const x0=Math.min(B.a.x,B.b.x),x1=Math.max(B.a.x,B.b.x),y0=Math.min(B.a.y,B.b.y),y1=Math.max(B.a.y,B.b.y),cross=B.b.x<B.a.x;
     if(x1-x0>4||y1-y0>4){const inR=q=>{const s=W2S(q);return s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1};
       const found=S.ents.filter(e=>e.layer==S.curLayer&&layerVis(e.layer)&&!layerLock(e.layer)).filter(e=>{let P=e.type=='rect'?rectPts(e):allPts(e);if(e.type=='circle')P=[{x:e.c.x-e.r,y:e.c.y},{x:e.c.x+e.r,y:e.c.y},{x:e.c.x,y:e.c.y-e.r},{x:e.c.x,y:e.c.y+e.r}];if(!P.length)return false;return cross?P.some(inR):P.every(inR)}).map(e=>e.id);
-      {const inP=p=>{const A=W2S({x:p.x0,y:p.y0}),Bq=W2S({x:p.x1,y:p.y1}),X0=Math.min(A.x,Bq.x),X1=Math.max(A.x,Bq.x),Y0=Math.min(A.y,Bq.y),Y1=Math.max(A.y,Bq.y);return cross?(X1>=x0&&X0<=x1&&Y1>=y0&&Y0<=y1):(X0>=x0&&X1<=x1&&Y0>=y0&&Y1<=y1)};const f3=VUE3D.filter(inP).map(p=>p.id);SEL3=B.add?[...new Set([...SEL3,...f3])]:[...new Set(f3)];if(SEL3.length)alertBox(SEL3.length+' pièce(s) 3D choisie(s) — glisser pour déplacer, Suppr pour retirer')}
+      {const inP=p=>{const A=W2S({x:p.x0,y:p.y0}),Bq=W2S({x:p.x1,y:p.y1}),X0=Math.min(A.x,Bq.x),X1=Math.max(A.x,Bq.x),Y0=Math.min(A.y,Bq.y),Y1=Math.max(A.y,Bq.y);return cross?(X1>=x0&&X0<=x1&&Y1>=y0&&Y0<=y1):(X0>=x0&&X1<=x1&&Y0>=y0&&Y1<=y1)};void inP;SEL3=B.add?SEL3:[]}
       msel=B.add?[...new Set([...msel,...(sel!=null?[sel]:[]),...found])]:found;sel=msel.length==1?msel[0]:null;if(msel.length==1)msel=[];
       if(msel.length)alertBox(msel.length+' élément(s) sélectionné(s) — Suppr pour effacer, glisser pour déplacer');}
     renderProps();draw();return}if(panS){panS=null;cv.style.cursor=tool=='pan'?'grab':tool=='select'?'default':'crosshair'}
