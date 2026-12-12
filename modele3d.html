@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=58"></script><script src="store.js?v=58"></script><script src="recent.js?v=58"></script><script src="dossier.js?v=58"></script>
-<script src="update.js?v=58"></script>
+<script src="diag.js?v=59"></script><script src="store.js?v=59"></script><script src="recent.js?v=59"></script><script src="dossier.js?v=59"></script>
+<script src="update.js?v=59"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v58</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v59</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=58"></script>
-<script src="lib.js?v=58"></script>
-<script src="panels.js?v=58"></script>
-<script src="cmenu.js?v=58"></script>
-<script src="assistant.js?v=58"></script>
+<script src="units.js?v=59"></script>
+<script src="lib.js?v=59"></script>
+<script src="panels.js?v=59"></script>
+<script src="cmenu.js?v=59"></script>
+<script src="assistant.js?v=59"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -172,16 +172,26 @@ function majEcart(){if(typeof comps!='function'||typeof group=='undefined')retur
   const mine=new Set(ids.flatMap(i=>{const c=compOf(i);return c?descIds(rootOf(c)):[]}));const boxes=new Map(),A=new THREE.Box3();
   group.traverse(o=>{if(!o.isMesh||o.userData.comp==null)return;const R0=rootOf(compOf(o.userData.comp));if(!R0)return;if(mine.has(o.userData.comp)){A.expandByObject(o);return}
     if(!boxes.has(R0.id))boxes.set(R0.id,new THREE.Box3());boxes.get(R0.id).expandByObject(o)});
-  if(A.isEmpty()||!boxes.size){cacher();return}let best=null;
+  if(A.isEmpty()||!boxes.size){cacher();return}if(ECART.edit)return;let best=null;
   boxes.forEach(B=>{const d=['x','y','z'].map(k=>Math.max(0,B.min[k]-A.max[k],A.min[k]-B.max[k]));const g=Math.hypot(...d);
     if(!best||g<best.g){const pa=new THREE.Vector3(),pb=new THREE.Vector3();['x','y','z'].forEach(k=>{const lo=Math.max(A.min[k],B.min[k]),hi=Math.min(A.max[k],B.max[k]);
       if(lo<=hi){pa[k]=pb[k]=(lo+hi)/2}else if(A.max[k]<B.min[k]){pa[k]=A.max[k];pb[k]=B.min[k]}else{pa[k]=A.min[k];pb[k]=B.max[k]}});best={g,pa,pb}}});
   if(!ECART.line){ECART.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xffb020,dashSize:20,gapSize:12,depthTest:false}));ECART.line.renderOrder=9;scene.add(ECART.line);
-    ECART.el=document.createElement('div');ECART.el.style.cssText='position:absolute;z-index:5;pointer-events:none;background:#ffb020;color:#1b1d23;font:700 13px system-ui;padding:2px 8px;border-radius:10px;box-shadow:0 2px 8px #0008;transform:translate(-50%,-130%)';view.append(ECART.el)}
+    ECART.el=document.createElement('div');ECART.el.title='Cliquer pour taper la distance voulue';ECART.el.onpointerdown=e=>e.stopPropagation();ECART.el.onclick=ecrireEcart;ECART.el.style.cssText='position:absolute;z-index:5;cursor:text;background:#ffb020;color:#1b1d23;font:700 13px system-ui;padding:2px 8px;border-radius:10px;box-shadow:0 2px 8px #0008;transform:translate(-50%,-130%)';view.append(ECART.el)}
   ECART.line.geometry.setFromPoints([best.pa,best.pb]);ECART.line.computeLineDistances();ECART.line.visible=best.g>0.5;
   const m=best.pa.clone().add(best.pb).multiplyScalar(.5).project(cam),r=R.domElement.getBoundingClientRect();
   ECART.el.style.display=m.z<1?'block':'none';ECART.el.style.left=((m.x+1)/2*r.width)+'px';ECART.el.style.top=((1-m.y)/2*r.height)+'px';
-  ECART.el.textContent=best.g<=0.5?'✔ en contact':'↔ '+(window.DGUnits?DGUnits.fmt(best.g):Math.round(best.g)+' mm')}
+  ECART.best={g:best.g,pa:best.pa.clone(),pb:best.pb.clone(),ids:ids.slice()};
+  ECART.el.textContent=(best.g<=0.5?'✔ en contact':'↔ '+(window.DGUnits?DGUnits.fmt(best.g):Math.round(best.g)+' mm'))+' ✎'}
+// cliquer l'écart → taper la distance voulue → la pièce choisie se place toute seule
+function ecrireEcart(){const b=ECART.best;if(!b||ECART.edit)return;ECART.edit=true;const el=ECART.el;el.textContent='↔ ';
+  const inp=document.createElement('input');inp.value=b.g<=0.5?'0':DGUnits.fmt(b.g);inp.style.cssText='width:110px;font:700 13px system-ui;border:0;border-radius:6px;padding:2px 4px';el.append(inp);inp.focus();inp.select();
+  let fini=false;const fin=ok=>{if(fini)return;fini=true;ECART.edit=false;if(!ok)return;const v=DGUnits.parse(inp.value);if(!(v>=0)){$('info').textContent='⚠ Distance non comprise : '+inp.value;return}
+    let u=b.pb.clone().sub(b.pa);if(u.length()<0.5){$('info').textContent='Les pièces se touchent : éloignez-la un peu d\'abord, puis tapez la distance';return}u.normalize();
+    const d=u.multiplyScalar(b.g-v),roots=[...new Set(b.ids.map(compOf).filter(Boolean).map(rootOf))];snap();
+    roots.forEach(c=>{c.locked=false;c.x=Math.round(((c.x||0)+d.x)*100)/100;c.y=Math.round(((c.y||0)+d.y)*100)/100;c.z=Math.round(((c.z||0)+d.z)*100)/100});M.locked=false;rebuild();
+    $('info').textContent='↔ Écart réglé à '+DGUnits.fmt(v)};
+  inp.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')fin(true);if(e.key=='Escape')fin(false)};inp.onblur=()=>fin(true)}
 (function loop(){requestAnimationFrame(loop);ctl.update();try{placeLabels()}catch(e){}try{placeDims()}catch(e){}try{majEcart()}catch(e){}R.render(scene,cam)})();
 
 const comps=()=>M.comps||(M.comps=[]);const cons=()=>M.cons||(M.cons=[]);const compOf=id=>comps().find(c=>c.id==id);
