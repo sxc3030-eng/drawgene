@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=64"></script><script src="store.js?v=64"></script><script src="recent.js?v=64"></script><script src="dossier.js?v=64"></script>
-<script src="update.js?v=64"></script>
+<script src="diag.js?v=65"></script><script src="store.js?v=65"></script><script src="recent.js?v=65"></script><script src="dossier.js?v=65"></script>
+<script src="update.js?v=65"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v64</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v65</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=64"></script>
-<script src="lib.js?v=64"></script>
-<script src="panels.js?v=64"></script>
-<script src="cmenu.js?v=64"></script>
-<script src="assistant.js?v=64"></script>
+<script src="units.js?v=65"></script>
+<script src="lib.js?v=65"></script>
+<script src="panels.js?v=65"></script>
+<script src="cmenu.js?v=65"></script>
+<script src="assistant.js?v=65"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -756,8 +756,11 @@ $('saveB').onclick=()=>{save();{const c=DGRecent.courant();if(!((c.plan&&c.plan.
   saveToLib(M.name);download(M.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'_')+'.drawgene',JSON.stringify(DGRecent.fichier(),null,1),'application/json');$('info').textContent='💾 « '+M.name+' » enregistré et ajouté à la bibliothèque'};
 function insert3D(it,cx,cy,clic){const d=it.data;if(!d||!d.feats||!d.feats.length)return;const r=R.domElement.getBoundingClientRect();
   ray.setFromCamera({x:(cx-r.left)/r.width*2-1,y:-(cy-r.top)/r.height*2+1},cam);const q=new THREE.Vector3();if(clic||!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),q))q.set(0,0,0);
+  // au clic : la pièce arrive ALIGNÉE à côté de celles déjà posées (même départ, en rang, petit espace) ; sinon au centre
+  const deja=new THREE.Box3();if(clic)group.traverse(o=>{if(o.isMesh&&o.userData.comp!=null)deja.expandByObject(o)});
   snap();const {W}=cloneInto(d,it.name);rebuild();const b=new THREE.Box3();group.traverse(o=>{if(o.isMesh&&o.userData.comp!=null&&descIds(W).includes(o.userData.comp))b.expandByObject(o)});
-  if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3());W.x=Math.round(q.x-c.x);W.z=Math.round(q.z-c.z);W.y=Math.round(-b.min.y)}
+  if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3());W.y=Math.round(-b.min.y);
+    if(clic&&!deja.isEmpty()){W.x=Math.round(deja.min.x-b.min.x);W.z=Math.round(deja.max.z+50-b.min.z)}else{W.x=Math.round(q.x-c.x);W.z=Math.round(q.z-c.z)}}
   if(!(d.comps&&d.comps.length)){/* pièce simple : pas de niveau inutile */}sel='c'+W.id;selSet=[];rebuild();if(clic||comps().length==1)fitView();
   $('info').textContent='🧩 « '+it.name+' » ajouté — flèches pour le placer, 🔗 Contrainte pour l\'accoler'}
 $('openB').onclick=()=>DGRecent.fenetre(()=>$('file').click());
