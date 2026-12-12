@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v40</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v41</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -96,7 +96,13 @@ function NIV_HOOK(){['boxB','secB','wireB','edgeB','woodB','consB','cutlB','meas
 // ---------- Modèle paramétrique ----------
 let M={feats:[],nid:1},sel=null,undoS=[],redoS=[];
 function snap(){undoS.push(JSON.stringify(M));if(undoS.length>80)undoS.shift();redoS=[]}
-function save(){try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}}
+function save(){try{localStorage.setItem('planpro3d',JSON.stringify(M))}catch(e){}clearTimeout(save.t);save.t=setTimeout(vueDessus,150)}
+// vue de dessus des pièces 3D (une boîte par pièce), affichée dans le plan 2D du même projet
+function vueDessus(){if(/[?&]apercu=1/.test(location.search)||typeof group=='undefined')return;const P=new Map();
+  group.updateMatrixWorld(true);group.traverse(o=>{if(!o.isMesh||o.userData.comp==null)return;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return;
+    const k=o.userData.comp;if(!P.has(k))P.set(k,{b:new THREE.Box3(),c:o.material.color.getHexString()});P.get(k).b.union(b)});
+  const L=[...P].map(([id,v])=>{const c=compOf(id),R0=c&&rootOf(c);return{n:(R0&&R0!==c?R0.name+' › ':'')+(c?c.name:'Pièce'),x0:Math.round(v.b.min.x),y0:Math.round(v.b.min.z),x1:Math.round(v.b.max.x),y1:Math.round(v.b.max.z),z0:Math.round(v.b.min.y),z1:Math.round(v.b.max.y),c:'#'+v.c}});
+  try{localStorage.setItem('drawgene-vue3d',JSON.stringify(L))}catch(e){}}
 const fid=id=>M.feats.find(f=>f.id==id);
 const bodies=()=>M.feats.filter(f=>f.type=='extrude'||f.type=='revolve');
 
@@ -698,8 +704,8 @@ const cleanM=()=>JSON.parse(JSON.stringify(M,(k,v)=>k.startsWith('_')?undefined:
 function thumb3D(){setView('iso');R.render(scene,cam);const c=document.createElement('canvas');c.width=200;c.height=150;const s=R.domElement,k=Math.max(s.width/200,s.height/150);
   c.getContext('2d').fillStyle='#1a1d23';c.getContext('2d').fillRect(0,0,200,150);c.getContext('2d').drawImage(s,(200-s.width/k)/2,(150-s.height/k)/2,s.width/k,s.height/k);return c.toDataURL('image/jpeg',.8)}
 function saveToLib(name){return DGLib.add({kind:'3d',name,sub:comps().length?'asm':'prt',data:cleanM(),thumb:thumb3D()})}
-$('saveB').onclick=()=>{if(!bodies().length){alert('Rien à enregistrer : aucune pièce.');return}const n=prompt('Nom de la pièce / de l\'assemblage :',M.name||'Pièce');if(!n)return;M.name=n.trim();save();DGRecent.add('3d',M.name,cleanM());
-  saveToLib(M.name);download(M.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'_')+'.drawgene',JSON.stringify(cleanM(),null,1),'application/json');$('info').textContent='💾 « '+M.name+' » enregistré et ajouté à la bibliothèque'};
+$('saveB').onclick=()=>{save();{const c=DGRecent.courant();if(!((c.plan&&c.plan.ents&&c.plan.ents.length)||(c.model&&c.model.feats&&c.model.feats.length))){alert('Rien à enregistrer : le projet est vide.');return}}const n=prompt('Nom du projet (plan 2D et 3D ensemble) :',M.name||DGRecent.courant().name||'Projet');if(!n)return;M.name=n.trim();save();DGRecent.projet(M.name);
+  saveToLib(M.name);download(M.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'_')+'.drawgene',JSON.stringify(DGRecent.fichier(),null,1),'application/json');$('info').textContent='💾 « '+M.name+' » enregistré et ajouté à la bibliothèque'};
 function insert3D(it,cx,cy){const d=it.data;if(!d||!d.feats||!d.feats.length)return;const r=R.domElement.getBoundingClientRect();
   ray.setFromCamera({x:(cx-r.left)/r.width*2-1,y:-(cy-r.top)/r.height*2+1},cam);const q=new THREE.Vector3();if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),q))q.set(0,0,0);
   snap();const {W}=cloneInto(d,it.name);rebuild();const b=new THREE.Box3();group.traverse(o=>{if(o.isMesh&&o.userData.comp!=null&&descIds(W).includes(o.userData.comp))b.expandByObject(o)});
@@ -708,11 +714,12 @@ function insert3D(it,cx,cy){const d=it.data;if(!d||!d.feats||!d.feats.length)ret
   $('info').textContent='🧩 « '+it.name+' » ajouté — flèches pour le placer, 🔗 Contrainte pour l\'accoler'}
 $('openB').onclick=()=>DGRecent.fenetre(()=>$('file').click());
 // le projet en cours (s'il a un nom) reste à jour dans les récents
-addEventListener('pagehide',()=>{if(M.name&&M.feats.length)DGRecent.add('3d',M.name,cleanM())});
+addEventListener('pagehide',()=>{if(window.DG_CHARGE)return;save();if(M.name)DGRecent.projet(M.name)});
 function openText(t,fname){let o;try{o=JSON.parse(t)}catch(x){alert('Ce fichier n\'est pas un dessin drawGene.');return}
+  if(o.drawgene=='projet'){DGRecent.garderCourant();if(!o.name&&fname)o.name=fname.replace(/\.(drawgene|json)$/i,'');if(DGRecent.charger(o)){DGRecent.add('projet',o.name,{plan:o.plan,model:o.model});location.href='modele3d.html?r='+Date.now()}return}
   if(o.ents){DGRecent.garderCourant();DGRecent.add('2d',o.name||(fname||'').replace(/\.(drawgene|json)$/i,''),o);try{localStorage.setItem('planpro',JSON.stringify(o))}catch(e){}location.href='plan.html';return}
   if(!o.feats){alert('Ce fichier n\'est pas un dessin drawGene.');return}snap();M=o;if(!M.name&&fname)M.name=fname.replace(/\.(drawgene|json)$/i,'').replace(/\.prt$/i,'');sel=null;rebuild();fitView();
-  if(bodies().length)DGRecent.add('3d',M.name,cleanM()),saveToLib(M.name||'Pièce'),fitView()}
+  if(bodies().length)save(),DGRecent.projet(M.name),saveToLib(M.name||'Pièce'),fitView()}
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>openText(t,f.name));e.target.value=''};
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const f=await p.files[0].getFile();openText(await f.text(),f.name)}});
 view.addEventListener('dragover',e=>e.preventDefault());

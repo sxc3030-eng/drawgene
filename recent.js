@@ -4,14 +4,20 @@ const KEY='drawgene-recents',MAX=12;
 const lire=()=>{if(MEM)return MEM;try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
 let MEM=null;addEventListener('dgstore',e=>{if(e.detail.key==KEY)MEM=e.detail.value});
 function ecrire(l){l=l.slice(0,MAX);MEM=l;window.DGStore&&DGStore.put(KEY,l);for(;;){try{localStorage.setItem(KEY,JSON.stringify(l));return true}catch(e){if(l.length<=1)return false;l=l.slice(0,-1)}}}
-const vide=(kind,d)=>!d||(kind=='2d'?!(d.ents&&d.ents.length):!(d.feats&&d.feats.length));
+const vide=(kind,d)=>!d||(kind=='projet'?vide('2d',d.plan)&&vide('3d',d.model):kind=='2d'?!(d.ents&&d.ents.length):!(d.feats&&d.feats.length));
+// le projet = le plan 2D + la 3D, sous un seul nom
+const lit=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+function courant(){const plan=lit('planpro'),model=lit('planpro3d');return{name:(plan&&plan.name)||(model&&model.name)||'',plan,model}}
+function projet(name){const c=courant();if(name){if(c.plan)c.plan.name=name;if(c.model)c.model.name=name;try{c.plan&&localStorage.setItem('planpro',JSON.stringify(c.plan));c.model&&localStorage.setItem('planpro3d',JSON.stringify(c.model))}catch(e){}}add('projet',name||c.name,{plan:c.plan,model:c.model})}
+function fichier(){const c=courant();return{drawgene:'projet',name:c.name,plan:c.plan,model:c.model}}
+function charger(o){window.DG_CHARGE=true;try{localStorage.setItem('planpro',JSON.stringify(o.plan||{ents:[]}));localStorage.setItem('planpro3d',JSON.stringify(o.model||{feats:[],nid:1,comps:[]}));localStorage.removeItem('drawgene-vue3d')}catch(e){alert('Impossible d\'ouvrir ce projet (mémoire pleine).');return false}return true}
 // ajoute ou met à jour (même type + même nom) ; le plus récent en premier
 function add(kind,name,data){if(vide(kind,data))return;name=String(name||'').trim()||'Sans nom — '+new Date().toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'short'});
   const l=lire().filter(r=>!(r.kind==kind&&r.name==name));l.unshift({kind,name,t:Date.now(),data});ecrire(l)}
 // avant d'écraser le travail à l'écran, on le range dans les récents pour ne jamais le perdre
-function garderCourant(){try{const p=JSON.parse(localStorage.getItem('planpro')||'null');if(p)add('2d',p.name,p)}catch(e){}
-  try{const m=JSON.parse(localStorage.getItem('planpro3d')||'null');if(m)add('3d',m.name,m)}catch(e){}}
-function ouvrir(r){garderCourant();try{localStorage.setItem(r.kind=='2d'?'planpro':'planpro3d',JSON.stringify(r.data))}catch(e){alert('Impossible d\'ouvrir ce projet (mémoire pleine).');return}
+function garderCourant(){const c=courant();add('projet',c.name,{plan:c.plan,model:c.model})}
+function ouvrir(r){garderCourant();if(r.kind=='projet'){if(!charger(r.data))return;add('projet',r.name,r.data);location.href=location.pathname.split('/').pop()+'?r='+Date.now();return}
+  try{localStorage.setItem(r.kind=='2d'?'planpro':'planpro3d',JSON.stringify(r.data))}catch(e){alert('Impossible d\'ouvrir ce projet (mémoire pleine).');return}
   add(r.kind,r.name,r.data);location.href=(r.kind=='2d'?'plan.html':'modele3d.html')+'?r='+Date.now()}
 function quand(t){const d=(Date.now()-t)/60000;if(d<1)return'à l\'instant';if(d<60)return'il y a '+Math.round(d)+' min';if(d<1440)return'il y a '+Math.round(d/60)+' h';return new Date(t).toLocaleDateString('fr-CA',{day:'numeric',month:'long'})}
 // fenêtre « Ouvrir » : récents en gros boutons, puis « un fichier de l'ordinateur »
@@ -21,7 +27,7 @@ function fenetre(ouvrirFichier){const old=document.getElementById('dgrec');if(ol
   const l=lire();const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   w.innerHTML='<div style="width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:#1b1d23;border:2px solid #3d8bff;border-radius:14px;padding:16px;display:grid;gap:10px;box-shadow:0 20px 60px #000c">'
    +'<div style="display:flex;align-items:center"><b style="flex:1;font-size:17px">📂 Ouvrir un projet</b><button data-x style="background:#2f333c;border:1px solid #363a44;color:#e6e7ea;border-radius:8px;padding:6px 12px;cursor:pointer">✕</button></div>'
-   +(l.length?'<span style="color:#9aa0ab">Projets récents :</span>'+l.map((r,i)=>'<button data-i="'+i+'" style="display:flex;gap:12px;align-items:center;text-align:left;background:#22252c;border:1px solid #363a44;color:#e6e7ea;border-radius:10px;padding:12px 14px;cursor:pointer;font:inherit"><span style="font-size:26px">'+(r.kind=='2d'?'📐':'🧊')+'</span><span style="flex:1;min-width:0"><b style="display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(r.name)+'</b><small style="color:#9aa0ab">'+(r.kind=='2d'?'Plan 2D':'Projet 3D')+' · '+quand(r.t)+'</small></span><span data-del="'+i+'" title="Retirer de la liste" style="color:#9aa0ab;padding:4px 8px">✕</span></button>').join('')
+   +(l.length?'<span style="color:#9aa0ab">Projets récents :</span>'+l.map((r,i)=>'<button data-i="'+i+'" style="display:flex;gap:12px;align-items:center;text-align:left;background:#22252c;border:1px solid #363a44;color:#e6e7ea;border-radius:10px;padding:12px 14px;cursor:pointer;font:inherit"><span style="font-size:26px">'+(r.kind=='projet'?'📁':r.kind=='2d'?'📐':'🧊')+'</span><span style="flex:1;min-width:0"><b style="display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+E(r.name)+'</b><small style="color:#9aa0ab">'+(r.kind=='projet'?'Projet (2D + 3D)':r.kind=='2d'?'Plan 2D (ancien)':'3D (ancien)')+' · '+quand(r.t)+'</small></span><span data-del="'+i+'" title="Retirer de la liste" style="color:#9aa0ab;padding:4px 8px">✕</span></button>').join('')
      :'<span style="color:#9aa0ab">Aucun projet récent pour l\'instant. Ils apparaîtront ici dès que vous enregistrez ou ouvrez un projet.</span>')
    +'<button data-f style="background:#3d8bff;border:0;color:#fff;border-radius:10px;padding:12px;font:600 14px system-ui;cursor:pointer">📁 Ouvrir un fichier de l\'ordinateur (.drawgene)</button></div>';
   w.onclick=e=>{if(e.target===w||e.target.closest('[data-x]')){w.remove();return}
@@ -30,5 +36,5 @@ function fenetre(ouvrirFichier){const old=document.getElementById('dgrec');if(ol
     if(e.target.closest('[data-f]')){w.remove();ouvrirFichier&&ouvrirFichier()}};
   addEventListener('keydown',function k(e){if(e.key=='Escape'){w.remove();removeEventListener('keydown',k,true)}},true);
   document.body.append(w)}
-window.DGRecent={add,lire,ouvrir,fenetre,garderCourant};
+window.DGRecent={add,lire,ouvrir,fenetre,garderCourant,projet,fichier,charger,courant};
 })();

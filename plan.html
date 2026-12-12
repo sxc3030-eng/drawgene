@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v40</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v41</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -229,7 +229,7 @@ function draw(){DIMHITS=[];updateDims(false);const r=cv.getBoundingClientRect(),
     for(let y=Math.floor(tl.y/st)*st;y<=br.y;y+=st){const s=Math.round(y*view.s+view.y)+.5;ctx.moveTo(0,s);ctx.lineTo(W,s)}ctx.stroke()}
   const o=W2S({x:0,y:0});ctx.strokeStyle='#5a2a2a';ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();ctx.strokeStyle='#2a5a2a';ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);ctx.stroke()}
   {const vis=S.ents.filter(e=>layerVis(e.layer)),oth=vis.filter(e=>e.layer!=S.curLayer),act=vis.filter(e=>e.layer==S.curLayer);
-   if(oth.length){ctx.globalAlpha=S.dimOthers&&!printing?.35:1;drawEnts(oth);ctx.globalAlpha=1}drawEnts(act)}
+   if(oth.length){ctx.globalAlpha=S.dimOthers&&!printing?.35:1;drawEnts(oth);ctx.globalAlpha=1}drawEnts(act);try{drawVue3D()}catch(e){}}
   {const sg=suggest2D();if(sg){ctx.save();ctx.strokeStyle='rgba(255,111,191,.85)';ctx.lineWidth=Math.max(3,(S.cfg.wallT||150)*view.s*(tool=='wall'?1:0)||3);ctx.setLineDash([10,6]);ctx.beginPath();sg.pts.forEach((q,i)=>{const s=W2S(q);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y)});ctx.stroke();ctx.restore();const m=W2S(sg.pts[Math.floor(sg.pts.length/2)]);label(m,'⇥ Tab : '+sg.label,0,'#ff6fbf',-16,true)}}
   if(boxS){const x0=Math.min(boxS.a.x,boxS.b.x),y0=Math.min(boxS.a.y,boxS.b.y),cr=boxS.b.x<boxS.a.x;ctx.fillStyle=cr?'rgba(61,255,139,.08)':'rgba(61,139,255,.1)';ctx.strokeStyle=cr?'#3dff8b':'#3d8bff';ctx.setLineDash(cr?[5,4]:[]);ctx.lineWidth=1;ctx.fillRect(x0,y0,Math.abs(boxS.b.x-boxS.a.x),Math.abs(boxS.b.y-boxS.a.y));ctx.strokeRect(x0+.5,y0+.5,Math.abs(boxS.b.x-boxS.a.x),Math.abs(boxS.b.y-boxS.a.y));ctx.setLineDash([])}
   if(magHint){const s=W2S(magHint);ctx.strokeStyle='#ff6fbf';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(s.x,s.y,9,0,7);ctx.stroke();ctx.beginPath();ctx.arc(s.x,s.y,3,0,7);ctx.fillStyle='#ff6fbf';ctx.fill()}
@@ -258,6 +258,12 @@ function paste2(at){if(!clip2){try{clip2=JSON.parse(localStorage.getItem('drawge
 function groupSel(){const L=selEnts();if(L.length<2)return;const n=prompt('Nom du groupe :','Groupe');if(n==null)return;snap0();const g='g'+Date.now().toString(36);L.forEach(e=>{e.grp=g;e.grpName=n||'Groupe'});sel=L[0].id;msel=[];changed()}
 function selectAll(){msel=S.ents.filter(e=>e.layer==S.curLayer&&layerVis(e.layer)&&!layerLock(e.layer)).map(e=>e.id);sel=null;renderProps();draw();alertBox(msel.length+' élément(s) sélectionné(s)')}
 let boxS=null,rpan=null;
+// Les pièces 3D du même projet, vues de dessus (lecture seule ici : on les modifie dans la 3D)
+let VUE3D=[];function lireVue3D(){try{VUE3D=JSON.parse(localStorage.getItem('drawgene-vue3d')||'[]')}catch(e){VUE3D=[]}}lireVue3D();
+addEventListener('storage',e=>{if(e.key=='drawgene-vue3d'){lireVue3D();draw()}});
+function drawVue3D(){if(!VUE3D.length||S.show3d===false)return;ctx.save();VUE3D.forEach(p=>{const a=W2S({x:p.x0,y:p.y0}),b=W2S({x:p.x1,y:p.y1}),x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
+  ctx.globalAlpha=.35;ctx.fillStyle=p.c;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeStyle=p.c;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.strokeRect(x+.5,y+.5,w,h);ctx.setLineDash([]);
+  if(Math.max(w,h)>60){ctx.fillStyle='#fff';ctx.font='11px system-ui';const t='🧊 '+p.n;ctx.save();ctx.translate(x+w/2,y+h/2);if(h>w*1.5)ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,0,0);ctx.restore()}});ctx.restore()}
 function drawEnts(E){
   const ink=printing?'#000':COL.line;
   // pièces (rooms)
@@ -705,16 +711,17 @@ function thumb2D(ents){const c=document.createElement('canvas');c.width=200;c.he
     if(e.type=='circle'){const [a,b]=T(e.c);x.arc(a,b,e.r*k,0,7)}else{const P=e.pts||(e.type=='rect'?rectPts(e):[e.a,e.b].filter(Boolean));if(!P.length&&e.p)return;P.forEach((p,i)=>{const [a,b]=T(p);i?x.lineTo(a,b):x.moveTo(a,b)});if(e.pts||e.type=='rect')x.closePath();if(e.type=='wall')x.lineWidth=Math.max(1.5,e.t*k)}
     x.fill();x.stroke();x.lineWidth=1.5});return c.toDataURL('image/jpeg',.8)}
 function saveToLib(name){const ents=S.ents.filter(e=>layerVis(e.layer));return DGLib.add({kind:'2d',name,mode:S.mode,data:{ents:JSON.parse(JSON.stringify(ents)),mode:S.mode,unit:S.unit},thumb:thumb2D(ents)})}
-$('saveB').onclick=()=>{if(!S.ents.length){alert('Rien à enregistrer : le dessin est vide.');return}const n=prompt('Nom de la pièce / du plan :',S.name||(S.mode=='mec'?'Pièce':'Plan'));if(!n)return;S.name=n.trim();save();DGRecent.add('2d',S.name,JSON.parse(JSON.stringify(S)));
-  saveToLib(S.name);download(S.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'_')+'.drawgene',JSON.stringify(S,null,1),'application/json');alertBox('💾 « '+S.name+' » enregistré et ajouté à la bibliothèque')};
+$('saveB').onclick=()=>{save();{const c=DGRecent.courant();if(!((c.plan&&c.plan.ents&&c.plan.ents.length)||(c.model&&c.model.feats&&c.model.feats.length))){alert('Rien à enregistrer : le projet est vide.');return}}const n=prompt('Nom du projet (plan 2D et 3D ensemble) :',S.name||DGRecent.courant().name||'Projet');if(!n)return;S.name=n.trim();save();DGRecent.projet(S.name);
+  saveToLib(S.name);download(S.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|]+/g,'_')+'.drawgene',JSON.stringify(DGRecent.fichier(),null,1),'application/json');alertBox('💾 « '+S.name+' » enregistré et ajouté à la bibliothèque')};
 $('openB').onclick=()=>DGRecent.fenetre(()=>$('file').click());
 // le projet en cours (s'il a un nom) reste à jour dans les récents
-addEventListener('pagehide',()=>{if(S.name&&S.ents.length)DGRecent.add('2d',S.name,JSON.parse(JSON.stringify(S)))});
+addEventListener('pagehide',()=>{if(window.DG_CHARGE)return;save();if(S.name)DGRecent.projet(S.name)});
 function openText(t,fname){let o;try{o=JSON.parse(t)}catch(err){alert('Ce fichier n\'est pas un dessin drawGene.');return}
+  if(o.drawgene=='projet'){DGRecent.garderCourant();if(!o.name&&fname)o.name=fname.replace(/\.(drawgene|json)$/i,'');if(DGRecent.charger(o)){DGRecent.add('projet',o.name,{plan:o.plan,model:o.model});location.href='plan.html?r='+Date.now()}return}
   if(o.feats){DGRecent.garderCourant();DGRecent.add('3d',o.name||(fname||'').replace(/\.(drawgene|json)$/i,''),o);try{localStorage.setItem('planpro3d',JSON.stringify(o))}catch(e){}location.href='modele3d.html';return}
   if(!o.ents){alert('Ce fichier n\'est pas un dessin drawGene.');return}
   snap0();S={...S,...o,cfg:{...S.cfg,...o.cfg}};if(!S.name&&fname)S.name=fname.replace(/\.(drawgene|json)$/i,'');fixLayers();setMode(S.mode);sel=null;renderTabs();changed();fit();
-  if(S.ents.length){DGRecent.add('2d',S.name,JSON.parse(JSON.stringify(S)));saveToLib(S.name||'Plan');alertBox('📂 « '+(S.name||'Plan')+' » ouvert et ajouté à la bibliothèque')}}
+  if(S.ents.length){save();DGRecent.projet(S.name);saveToLib(S.name||'Plan');alertBox('📂 « '+(S.name||'Plan')+' » ouvert et ajouté à la bibliothèque')}}
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>openText(t,f.name));e.target.value=''};
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fh=p.files[0],f=await fh.getFile();openText(await f.text(),f.name)});
 // glisser un fichier .drawgene depuis l'explorateur Windows
