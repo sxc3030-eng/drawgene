@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=57"></script><script src="store.js?v=57"></script><script src="recent.js?v=57"></script><script src="dossier.js?v=57"></script>
-<script src="update.js?v=57"></script>
+<script src="diag.js?v=58"></script><script src="store.js?v=58"></script><script src="recent.js?v=58"></script><script src="dossier.js?v=58"></script>
+<script src="update.js?v=58"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v57</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v58</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=57"></script>
-<script src="lib.js?v=57"></script>
-<script src="panels.js?v=57"></script>
-<script src="cmenu.js?v=57"></script>
-<script src="assistant.js?v=57"></script>
+<script src="units.js?v=58"></script>
+<script src="lib.js?v=58"></script>
+<script src="panels.js?v=58"></script>
+<script src="cmenu.js?v=58"></script>
+<script src="assistant.js?v=58"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1027,7 +1027,7 @@ const css=`#asmBar{position:absolute;left:8px;top:46px;z-index:6;display:flex;fl
 #asmDlg .row{display:flex;gap:6px}#asmDlg .row button{flex:1}#asmDlg input{width:90px}`;
 const st=document.createElement('style');st.textContent=css;document.head.append(st);
 const bar=document.createElement('div');bar.id='asmBar';
-bar.innerHTML='<b>ASSEMBLER</b><button data-a="placer" title="Ajouter une pièce à l\'assemblage">📥 Placer ▾</button><button data-a="cont" title="Coller une face d\'une pièce sur une face d\'une autre (avec un écart si voulu)">🔗 Contrainte</button><button data-a="tourner" title="Tourner les pièces sélectionnées de 90°">⟳ Tourner</button><button data-a="fixer" title="Fixer : la pièce ne bouge plus (les autres s\'ajustent sur elle)">📌 Fixer</button><button data-a="grouper" title="Les pièces sélectionnées bougent ensemble comme un bloc">🧩 Grouper</button><button data-a="tout" title="Sélectionner toutes les pièces">☑ Tout</button><button data-a="aucun" title="Désélectionner">☐</button><span class="n"></span>';
+bar.innerHTML='<b>ASSEMBLER</b><button data-a="bib" title="Ouvrir la bibliothèque : cliquez une pièce pour la poser dans l\'assemblage" style="background:#7b4dff;border-color:#7b4dff;color:#fff">📚 Pièces</button><button data-a="placer" title="Ajouter une pièce à l\'assemblage">📥 Placer ▾</button><button data-a="cont" title="Coller une face d\'une pièce sur une face d\'une autre (avec un écart si voulu)">🔗 Contrainte</button><button data-a="tourner" title="Tourner les pièces sélectionnées de 90°">⟳ Tourner</button><button data-a="fixer" title="Fixer : la pièce ne bouge plus (les autres s\'ajustent sur elle)">📌 Fixer</button><button data-a="grouper" title="Les pièces sélectionnées bougent ensemble comme un bloc">🧩 Grouper</button><button data-a="tout" title="Sélectionner toutes les pièces">☑ Tout</button><button data-a="aucun" title="Désélectionner">☐</button><span class="n"></span>';
 view.append(bar);
 // sur la même ligne que Iso/Face/Dessus quand il y a la place (moins de lignes empilées)
 function placer(){const v=$('vbtn');if(v&&v.offsetWidth&&view.clientWidth-(v.offsetLeft+v.offsetWidth)>bar.scrollWidth+24){bar.style.left=(v.offsetLeft+v.offsetWidth+8)+'px';bar.style.top=Math.max(0,v.offsetTop-5)+'px'}else{bar.style.left='8px';bar.style.top='46px'}const d=document.getElementById('asmDlg');if(d)d.style.top=(bar.offsetTop+bar.offsetHeight+6)+'px'}
@@ -1044,6 +1044,7 @@ const act={
     {icon:'📂',label:'Importer un fichier (STEP d\'Inventor, STL, OBJ…)',action:()=>$('impB').click()},
     {icon:'⬆',label:'Nouvelle pièce par extrusion',action:()=>$('fExt').click()},
     {icon:'⧉',label:'Copier la sélection (Ctrl+C puis Ctrl+V)',disabled:!ids().length,action:()=>{copySel(ids());msg('📋 Copié : faites Ctrl+V pour placer la copie')}}])},
+  bib(){const p=WM.panels.lib;if(p){p.hidden=false;p.min=false;if(p.mode=='float'){}WM.layout()}setTimeout(()=>{const el=document.querySelector('.dglib');if(el){el.scrollIntoView({block:'nearest'});DGMenu.flash(el)}},80);msg('📚 Cliquez une pièce de la bibliothèque pour la poser (ou glissez-la à l\'endroit voulu)')},
   cont(){if(comps().length<2){alert('Placez d\'abord au moins 2 pièces (📥 Placer).');return}ouvrir()},
   tourner(){const L=[...new Set(ids().map(compOf).filter(Boolean).map(rootOf))].filter(c=>!isLocked(c));if(!L.length){msg('⟳ Sélectionnez d\'abord une pièce (non fixée)');return}snap();L.forEach(c=>c.ry=((c.ry||0)+90)%360);rebuild()},
   fixer(){const L=ids().map(compOf).filter(Boolean);if(!L.length){msg('📌 Sélectionnez d\'abord la pièce à fixer');return}snap();const tous=L.every(c=>c.locked);L.forEach(c=>c.locked=!tous);rebuild();msg(tous?'📌 Pièce(s) libérée(s)':'📌 Pièce(s) fixée(s) : elles ne bougent plus')},

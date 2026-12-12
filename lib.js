@@ -49,7 +49,7 @@ const DGLib={
     function render(){const items=load().filter(x=>(x.kind==kind||(kind=='2d'&&x.kind=='3d'))&&(!q.value||x.name.toLowerCase().includes(q.value.toLowerCase())));
       box.querySelector('.cnt').textContent=items.length?'('+items.length+')':'';
       grid.innerHTML=items.length?'':`<div class="dgempty" style="grid-column:1/-1">Vide. Cliquez <b>Enregistrer</b> : la pièce apparaît ici.<br>Ensuite, glissez-la dans le dessin pour l'assembler.</div>`;
-      items.forEach(it=>{const d=document.createElement('div');d.className='dgit';d.title=it.name+'\nGlisser dans le dessin pour l\'ajouter';
+      items.forEach(it=>{const d=document.createElement('div');d.className='dgit';d.title=it.name+'\nCliquer pour la poser · glisser pour la poser à un endroit précis';
         d.innerHTML=`${it.sub=='asm'?'<b class="bd">ASM</b>':''}<b class="nm"></b><span class="dm"></span><img alt=""><button class="x" title="Retirer de la bibliothèque">✕</button>`;
         {const k=it.name.indexOf(' — ');const titre=k>=0?it.name.slice(0,k):(/×/.test(it.name)?'':it.name),dims=k>=0?it.name.slice(k+3):(/×/.test(it.name)?it.name:'');
          d.querySelector('.nm').textContent=titre||'Pièce';d.querySelector('.dm').innerHTML=dims?(()=>{const D=dims.split(' × '),E=D.length==3?['Long.','Larg.','Ép.']:D.length==2?['Long.','Larg.']:[''];return D.map((x,i)=>'<i><small>'+(E[i]||'')+'</small> '+x.replace(/[&<>]/g,'')+'</i>').join('')})():''}if(/^data:image\//.test(it.thumb||''))d.querySelector('img').src=it.thumb;
