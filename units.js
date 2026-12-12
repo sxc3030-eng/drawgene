@@ -3,7 +3,7 @@
 const LIST={mm:'mm',cm:'cm',m:'m',in:'pouces',po:'pieds-pouces'},KEY='drawgene-unit';
 const frac=(x,den=16)=>{let n=Math.round(x*den),w=Math.floor(n/den),f=n%den,d=den;while(f&&f%2==0){f/=2;d/=2}return{w,f,d}};
 const U={LIST,
-  get(){try{return localStorage.getItem(KEY)||'mm'}catch(e){return'mm'}},
+  get(){try{return localStorage.getItem(KEY)||'po'}catch(e){return'po'}},
   set(u){try{localStorage.setItem(KEY,u)}catch(e){}},
   fmt(mm,u,dec){if(mm==null||isNaN(mm))return'';u=u||U.get();const neg=mm<0?'-':'';mm=Math.abs(mm);
     if(u=='m')return neg+(mm/1000).toFixed(3)+' m';if(u=='cm')return neg+(Math.round(mm)/10).toFixed(1).replace(/\.0$/,'')+' cm';
@@ -19,4 +19,6 @@ const U={LIST,
   imperial(u){u=u||U.get();return u=='in'||u=='po'},
   options(sel){return Object.entries(LIST).map(([k,l])=>`<option value="${k}" ${k==sel?'selected':''}>${l}</option>`).join('')}};
 window.DGUnits=U;
+// une fois : tout passe en pieds-pouces (demande d'Eugene) ; on peut revenir au mm avec le menu d'unités
+try{if(!localStorage.getItem('drawgene-unit-v2')){localStorage.setItem(KEY,'po');localStorage.setItem('drawgene-unit-v2','1')}}catch(e){}
 })();

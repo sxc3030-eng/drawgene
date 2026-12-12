@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v38</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v39</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -224,7 +224,7 @@ function rebuild(){solveCons();group.clear();if(handles){scene.remove(handles);h
   // poignées d'étirement sur la fonction sélectionnée
   const sf=fid(sel);if(sf&&sf.type=='extrude'&&sf.on&&(sf.profile=='rect'||sf.profile=='circle')&&!(sf.comp&&isLocked(compOf(sf.comp)))&&!measuring)buildHandles(sf,sf.comp&&CG[sf.comp]?CG[sf.comp]:group);
   buildDimTags(sc,CG);try{updateSuggest()}catch(e){}
-  $('info').textContent=`Corps: ${tot.n}   Volume: ${(tot.vol/1000).toFixed(1)} cm³   Masse: ${tot.kg.toFixed(3)} kg`+(M.locked?'   🔒 Assemblage verrouillé':'')+(info.length?'\n⚠ '+info.join('\n⚠ '):'');
+  $('info').textContent=(DGUnits.imperial()?`Corps: ${tot.n}   Volume: ${(tot.vol/16387.064).toFixed(1)} po³   Poids: ${(tot.kg*2.20462).toFixed(1)} lb`:`Corps: ${tot.n}   Volume: ${(tot.vol/1000).toFixed(1)} cm³   Masse: ${tot.kg.toFixed(3)} kg`)+(M.locked?'   🔒 Assemblage verrouillé':'')+(info.length?'\n⚠ '+info.join('\n⚠ '):'');
   {const anyL=!!(M.locked||comps().some(c=>c.locked));$('unlB').hidden=!anyL;$('unlB').style.display=anyL?'':'none'}
   $('lockAll').textContent=(M.locked?'🔒':'🔓')+' Assemblage';$('lockAll').classList.toggle('on',!!M.locked);
   renderTree();renderProps();save()}
@@ -264,8 +264,8 @@ const ICON={extrude:'⬆',revolve:'🔄',hole:'🕳',cut:'✂'};
 function renderTree(){const T=$('tree');let h='<h4>Arbre du modèle</h4><div class="it" style="cursor:default">📦 '+(comps().length?'ASSEMBLAGE.asm':'PIECE.prt')+(M.name?' — '+String(M.name).replace(/[&<>"]/g,''):'')+'</div>';
   if(!SIMPLE)['XY','XZ','YZ'].forEach(p=>h+=`<div class="it sub" style="cursor:default;color:#9aa0ab">▱ Plan ${p}</div>`);
   const E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const bl=(f,ind)=>{h+=`<div class="it sub ${f.id==sel?'sel':''} ${f.on?'':'off'}" data-id="${f.id}" style="margin-left:${ind}px">${ICON[f.type]} ${E(f.name)}</div>`;
-    M.feats.filter(x=>x.parent==f.id).forEach(x=>h+=`<div class="it sub ${x.id==sel?'sel':''} ${x.on?'':'off'}" data-id="${x.id}" style="margin-left:${ind+18}px">${ICON[x.type]} ${E(x.name)}</div>`)};
+  const bl=(f,ind)=>{h+=`<div class="it sub ${f.id==sel?'sel':''} ${f.on?'':'off'}" data-id="${f.id}" style="margin-left:${ind}px">${ICON[f.type]} ${E(UN(f.name))}</div>`;
+    M.feats.filter(x=>x.parent==f.id).forEach(x=>h+=`<div class="it sub ${x.id==sel?'sel':''} ${x.on?'':'off'}" data-id="${x.id}" style="margin-left:${ind+18}px">${ICON[x.type]} ${E(UN(x.name))}</div>`)};
   bodies().filter(f=>!f.comp).forEach(f=>bl(f,18));
   if(comps().length)h+=`<h4>Assemblage ${M.locked?'<span class="lk">🔒</span>':''}</h4>`;
   const cl=(c,ind)=>{const k=kids(c),on=sel=='c'+c.id||selSet.includes(c.id);
@@ -383,8 +383,11 @@ function renderProps(){const P=$('props'),f=fid(sel),c=selComp();
   $('dupB').onclick=()=>{snap();const c=JSON.parse(JSON.stringify(f));c.id=M.nid++;c.name+=' (copie)';if(c.type=='extrude'||c.type=='revolve')c.x+=20;M.feats.push(c);
     if(f.type=='extrude')M.feats.filter(x=>x.parent==f.id&&x.id!=c.id).forEach(x=>{const y=JSON.parse(JSON.stringify(x));y.id=M.nid++;y.parent=c.id;M.feats.push(y)});sel=c.id;rebuild()};
   const mv=d=>{const i=M.feats.indexOf(f),j=i+d;if(j<0||j>=M.feats.length)return;snap();[M.feats[i],M.feats[j]]=[M.feats[j],M.feats[i]];rebuild()};$('upB').onclick=()=>mv(-1);$('dnB').onclick=()=>mv(1)}
+// affichage dans l'unité choisie : « 1200 mm » → 3' 11 1/4" ; kg → lb en impérial
+const UN=t=>DGUnits.imperial()?String(t).replace(/(\d+(?:\.\d+)?)\s?mm\b/g,(m,v)=>DGUnits.fmt(+v)):String(t);
+const KG=kg=>DGUnits.imperial()?(kg*2.20462).toFixed(kg*2.20462<10?2:1)+' lb':kg.toFixed(3)+' kg';
 function massTable(){const b=bodies().filter(f=>f.on&&f._kg!=null);if(!b.length&&!imports.length)return'';let t=0;
-  return'<h4>Nomenclature</h4><table>'+b.map(f=>{t+=f._kg*f.qty;return`<tr><td>${f.name} ×${f.qty}<br><span class="note">${f.mat}</span></td><td>${(f._kg*f.qty).toFixed(3)} kg</td></tr>`}).join('')+imports.map(im=>{t+=im.kg;const s=im.size;return`<tr><td>📥 ${im.name}<br><span class="note">acier (estimé) · ${s.x.toFixed(1)}×${s.y.toFixed(1)}×${s.z.toFixed(1)} mm</span></td><td>${im.kg.toFixed(3)} kg</td></tr>`}).join('')+`<tr><td><b>Total</b></td><td><b>${t.toFixed(3)} kg</b></td></tr></table>`}
+  return'<h4>Nomenclature</h4><table>'+b.map(f=>{t+=f._kg*f.qty;return`<tr><td>${UN(f.name)} ×${f.qty}<br><span class="note">${f.mat}</span></td><td>${KG(f._kg*f.qty)}</td></tr>`}).join('')+imports.map(im=>{t+=im.kg;const s=im.size;return`<tr><td>📥 ${im.name}<br><span class="note">acier (estimé) · ${s.x.toFixed(1)}×${s.y.toFixed(1)}×${s.z.toFixed(1)} mm</span></td><td>${KG(im.kg)}</td></tr>`}).join('')+`<tr><td><b>Total</b></td><td><b>${KG(t)}</b></td></tr></table>`}
 
 // ---------- Sélection, flèches, poignées, contraintes ----------
 const ray=new THREE.Raycaster();let down=null,consPick=0,consA=null;
@@ -637,7 +640,7 @@ function measurePick(hit){let p=hit.point.clone();const o=hit.object,f=hit.face,
   if(!mA){mA=p;$('info').textContent='📏 Cliquez le 2e point';return}
   const a=mA,b=p;mA=null;const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0x3dff8b,depthTest:false}));l.renderOrder=9;mG.add(l);
   const d=a.distanceTo(b),el=document.createElement('div');el.style.cssText='position:absolute;background:#000c;color:#3dff8b;border:1px solid #3dff8b;border-radius:5px;padding:2px 6px;font:12px monospace;transform:translate(-50%,-50%);white-space:nowrap';
-  el.textContent=d.toFixed(2)+' mm';$('labels').append(el);measures.push({m:a.clone().add(b).multiplyScalar(.5),el});
+  el.textContent=DGUnits.fmt(d);$('labels').append(el);measures.push({m:a.clone().add(b).multiplyScalar(.5),el});
   $('info').textContent=`📏 Distance : ${d.toFixed(2)} mm  (${(d/25.4).toFixed(3)} po)\n   ΔX ${(b.x-a.x).toFixed(2)}   ΔY ${(b.y-a.y).toFixed(2)}   ΔZ ${(b.z-a.z).toFixed(2)} mm`}
 function placeLabels(){const r=R.domElement.getBoundingClientRect();measures.forEach(m=>{const v=m.m.clone().project(cam);m.el.style.display=v.z>1?'none':'';m.el.style.left=(v.x+1)/2*r.width+'px';m.el.style.top=(1-v.y)/2*r.height+'px'})}
 $('measB').onclick=()=>{measuring=!measuring;mA=null;if(!measuring)$('clrM').click();$('measB').classList.toggle('on',measuring);$('info').textContent=measuring?'📏 Cliquez 2 points sur la pièce (accroche aux sommets)':''};

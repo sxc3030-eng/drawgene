@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v38</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v39</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -562,7 +562,10 @@ function computeBat(){const c=S.cfg,items={};const addI=(k,lb,q,u)=>{if(!q)retur
     addI('plinthe','Plinthes',Math.max(0,P-doorsW),'m');addI('gypse','Gypse 4×8 (1220×2440)',A*1.1/2.977,'feuilles');addI('peinture','Peinture (2 couches)',A*2/10,'L')});
   addI('porte','Portes',S.ents.filter(e=>e.type=='door').length,'pcs');addI('fenetre','Fenêtres',S.ents.filter(e=>e.type=='window').length,'pcs');
   ['gypse','bloc','bois_2x4','bois_2x6'].forEach(k=>items[k]&&(items[k].q=Math.ceil(items[k].q)));
-  return{items,sum:[['Longueur de murs',(wallLen).toFixed(2)+' m'],['Surface murs nette',wallArea.toFixed(2)+' m²'],['Surface habitable',floorA.toFixed(2)+' m²'+(DGUnits.imperial(S.unit)?` (${(floorA*10.7639).toFixed(0)} pi²)`:'')]]}}
+  const IMP=DGUnits.imperial(S.unit);
+  if(IMP&&items.beton){items.beton.q*=1.30795;items.beton.u='vg³'}
+  return{items,sum:IMP?[['Longueur de murs',(wallLen*3.28084).toFixed(1)+' pi'],['Surface murs nette',(wallArea*10.7639).toFixed(0)+' pi²'],['Surface habitable',(floorA*10.7639).toFixed(0)+' pi² ('+floorA.toFixed(2)+' m²)']]
+    :[['Longueur de murs',(wallLen).toFixed(2)+' m'],['Surface murs nette',wallArea.toFixed(2)+' m²'],['Surface habitable',floorA.toFixed(2)+' m²']]}}
 function computeMec(){const parts=S.ents.filter(e=>isShape(e)&&e.role=='contour'),holes=S.ents.filter(e=>isShape(e)&&e.role=='trou');
   return parts.map((p,i)=>{const hs=holes.filter(h=>shapeContains(p,shapeCenter(h))),q=p.qty||1,mat=p.mat||S.cfg.metal,ep=p.ep??S.cfg.ep;
     const A=shapeArea(p)-hs.reduce((s,h)=>s+shapeArea(h),0),cut=shapePerim(p)+hs.reduce((s,h)=>s+shapePerim(h),0),V=A*ep,kg=V*1e-9*DENS[mat];
@@ -884,7 +887,7 @@ addEventListener('resize',resize);
 // ---------- Démarrage ----------
 try{const o=JSON.parse(localStorage.getItem('planpro')||'null');if(o&&o.ents){S={...S,...o,cfg:{...S.cfg,...o.cfg},prices:{...DEF_PRICES,...o.prices}}}}catch(e){}
 if(S.bg&&S.bg.src)bgImg.src=S.bg.src;
-if(!S.ents.length||!localStorage.getItem('planpro'))S.unit=DGUnits.get()||S.unit;
+S.unit=DGUnits.get()||S.unit;
 $('unit').value=S.unit;$('ortho').classList.toggle('on',S.cfg.ortho);$('snapB').classList.toggle('on',S.cfg.snap);
 fixLayers();renderTabs();const libBox=DGLib.mount(document.body,'2d',cv,insertLib,{embedded:true});
 const tb=t=>()=>document.querySelector('#tools [data-t="'+t+'"]'),tabB=t=>()=>document.querySelector('#tabs [data-p="'+t+'"]');
