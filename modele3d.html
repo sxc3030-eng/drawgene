@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=61"></script><script src="store.js?v=61"></script><script src="recent.js?v=61"></script><script src="dossier.js?v=61"></script>
-<script src="update.js?v=61"></script>
+<script src="diag.js?v=62"></script><script src="store.js?v=62"></script><script src="recent.js?v=62"></script><script src="dossier.js?v=62"></script>
+<script src="update.js?v=62"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene 3D</title>
 <style>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v61</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v62</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -74,11 +74,11 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
-<script src="units.js?v=61"></script>
-<script src="lib.js?v=61"></script>
-<script src="panels.js?v=61"></script>
-<script src="cmenu.js?v=61"></script>
-<script src="assistant.js?v=61"></script>
+<script src="units.js?v=62"></script>
+<script src="lib.js?v=62"></script>
+<script src="panels.js?v=62"></script>
+<script src="cmenu.js?v=62"></script>
+<script src="assistant.js?v=62"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -416,10 +416,10 @@ tc.addEventListener('objectChange',()=>{const o=tc.object,c=o&&compOf(o.userData
   if(tcOthers&&tc.getMode()=='translate'){c.x=o.position.x;c.y=o.position.y;c.z=o.position.z;const mg=magnet3([c],tcOthers,tcTol);if(mg){o.position.x+=mg.d[0];o.position.y+=mg.d[1];o.position.z+=mg.d[2]}}
   c.x=r(o.position.x);c.y=r(o.position.y);c.z=r(o.position.z);c.rx=r(o.rotation.x/D2R);c.ry=r(o.rotation.y/D2R);c.rz=r(o.rotation.z/D2R);$('info').textContent=`🧩 ${c.name}   X ${c.x}  Y ${c.y}  Z ${c.z}   Rot ${c.rx}° ${c.ry}° ${c.rz}°`});
 tc.addEventListener('mouseUp',()=>{down=null;setTimeout(rebuild,0)});
-let rdown=null;R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+let rdown=null,selAvant=null;R.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 // menu au RELÂCHEMENT du clic droit, seulement si la souris n'a pas bougé (clic droit glissé = tourner la vue)
 R.domElement.addEventListener('pointerup',e=>{if(e.button!=2||!rdown)return;const r0=rdown;rdown=null;if(Math.hypot(e.clientX-r0.x,e.clientY-r0.y)<6)ctx3(e)});
-R.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};if(e.button==2)rdown={x:e.clientX,y:e.clientY};if(e.button!==0)return;
+R.domElement.addEventListener('pointerdown',e=>{selAvant=sel;down={x:e.clientX,y:e.clientY,b:e.button};if(e.button==2)rdown={x:e.clientX,y:e.clientY};if(e.button!==0)return;
   if((boxMode||e.shiftKey||e.pointerType=='mouse')&&!tc.axis&&!measuring&&!consPick){const r0=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r0),cam);const hit0=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh).sort(NH);
     const hc=hit0.length&&hit0[0].object.userData.comp,sc0=selComp();if(!(boxMode||e.shiftKey)){if(!hc){startBox(e);return}}else if(!(hc&&sc0&&descIds(rootOf(sc0)).includes(hc))){startBox(e);return}}
   if(tc.dragging||tc.axis||measuring||consPick)return;const r=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r),cam);
@@ -440,8 +440,9 @@ R.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:
   // 2) attraper une pièce et la glisser (aimant : elle s'aligne et se colle aux autres)
   const hAll=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh&&x.object.userData.comp);if(!hAll.length)return;
   const hitRoot=rootOf(compOf(hAll[0].object.userData.comp));if(!hitRoot||isLocked(hitRoot))return;
-  let roots=sel=='multi'&&selSet.includes(hitRoot.id)?selSet.map(compOf).filter(Boolean).map(rootOf):[hitRoot];roots=[...new Set(roots)].filter(x=>!isLocked(x));if(!roots.length)return;
-  if(!(sel=='multi'&&selSet.includes(hitRoot.id))&&!(selComp()&&rootOf(selComp())===hitRoot)){sel='c'+hitRoot.id;selSet=[];rebuild()}
+  const seule=selComp()&&selComp()!==rootOf(selComp())&&descIds(selComp()).includes(hAll[0].object.userData.comp)?selComp():null;
+  let roots=seule?[seule]:sel=='multi'&&selSet.includes(hitRoot.id)?selSet.map(compOf).filter(Boolean).map(rootOf):[hitRoot];roots=[...new Set(roots)].filter(x=>!isLocked(x));if(!roots.length)return;
+  if(!seule&&!(sel=='multi'&&selSet.includes(hitRoot.id))&&!(selComp()&&rootOf(selComp())===hitRoot)){sel='c'+hitRoot.id;selSet=[];rebuild()}
   ctl.enabled=false;snap();const p0=hAll[0].point.clone(),vert=e.shiftKey,n=vert?cam.getWorldDirection(new THREE.Vector3()).setY(0).normalize():new THREE.Vector3(0,1,0);
   const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(n,p0),start=roots.map(x=>({c:x,x:x.x||0,y:x.y||0,z:x.z||0})),q=new THREE.Vector3(),stp=M.step||1;let moved=false;
   const others=otherObbs(roots),tolW=pxToWorld(p0,14);
@@ -528,7 +529,8 @@ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-dow
   const o=h.length?h[0].object:null;
   if(!o){sel=null;selSet=[];rebuild();return}
   if(o.userData.house){sel='house';selSet=[];rebuild();return}if(o.userData.imp!=null){sel='imp'+o.userData.imp;selSet=[];rebuild();return}
-  if(o.userData.comp){const top=rootOf(compOf(o.userData.comp));if(e.ctrlKey||e.metaKey||e.shiftKey)toggleMulti(top.id);else{sel=(selComp()&&rootOf(selComp())===top&&e.detail>1)?'c'+o.userData.comp:'c'+top.id;selSet=[]}}
+  if(o.userData.comp){const top=rootOf(compOf(o.userData.comp));if(e.ctrlKey||e.metaKey||e.shiftKey)toggleMulti(top.id);else{const S0=typeof selAvant=='string'&&selAvant[0]=='c'?compOf(+selAvant.slice(1)):null,dedans=!!(S0&&rootOf(S0)===top&&kids(top).length);sel=dedans?'c'+o.userData.comp:'c'+top.id;selSet=[];
+    setTimeout(()=>{$('info').textContent=dedans?'🧩 Pièce « '+compOf(o.userData.comp).name+' » seule (dans « '+top.name+' »). Clic dans le vide pour désélectionner.':kids(top).length?'🧩 Groupe « '+top.name+' » choisi ('+(descIds(top).length-1)+' pièces). Recliquez une pièce pour la prendre seule.':'🧩 « '+top.name+' » choisie'},0)}}
   else{sel=o.userData.id||null;selSet=[]}rebuild()});
 R.domElement.addEventListener('dblclick',e=>{const r=R.domElement.getBoundingClientRect();ray.setFromCamera(ndc(e,r),cam);const h=ray.intersectObjects(group.children,true).filter(x=>x.object.isMesh).sort(NH);
   if(h.length&&h[0].object.userData.id){sel=h[0].object.userData.id;selSet=[];rebuild();$('info').textContent='✏ Fonction « '+fid(sel).name+' » : tirez les poignées colorées pour l\'étirer'}});
