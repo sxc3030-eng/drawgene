@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=65"></script><script src="store.js?v=65"></script><script src="recent.js?v=65"></script><script src="dossier.js?v=65"></script>
-<script src="update.js?v=65"></script>
+<script src="diag.js?v=66"></script><script src="store.js?v=66"></script><script src="recent.js?v=66"></script><script src="dossier.js?v=66"></script>
+<script src="update.js?v=66"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v65</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v66</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js?v=65"></script>
-<script src="lib.js?v=65"></script>
-<script src="panels.js?v=65"></script>
-<script src="cmenu.js?v=65"></script>
-<script src="assistant.js?v=65"></script>
+<script src="units.js?v=66"></script>
+<script src="lib.js?v=66"></script>
+<script src="panels.js?v=66"></script>
+<script src="cmenu.js?v=66"></script>
+<script src="assistant.js?v=66"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -264,6 +264,12 @@ let VUE3D=[],SEL3=[],drag3=null;
 function hit3d(w){const t=6/view.s;for(let i=VUE3D.length-1;i>=0;i--){const p=VUE3D[i];if(w.x>=p.x0-t&&w.x<=p.x1+t&&w.y>=p.y0-t&&w.y<=p.y1+t)return p}return null}
 function lire3(){try{return JSON.parse(localStorage.getItem('planpro3d')||'null')||{feats:[],comps:[],nid:1}}catch(e){return{feats:[],comps:[],nid:1}}}
 function ecrire3(M3){try{localStorage.setItem('planpro3d',JSON.stringify(M3))}catch(e){}try{localStorage.setItem('drawgene-vue3d',JSON.stringify(VUE3D))}catch(e){}}
+// aimant des pièces 3D en 2D : les bords se calent sur ceux des voisines (début/fin alignés, côtés collés). Alt = sans aimant
+function aimant3(ids,d,sans){if(sans)return d;const M=VUE3D.filter(p=>ids.includes(p.id)),O=VUE3D.filter(p=>!ids.includes(p.id));if(!M.length||!O.length)return d;
+  const b={x0:Math.min(...M.map(p=>p.x0))+d.x,x1:Math.max(...M.map(p=>p.x1))+d.x,y0:Math.min(...M.map(p=>p.y0))+d.y,y1:Math.max(...M.map(p=>p.y1))+d.y},tol=12/view.s;let bx=null,by=null;
+  O.forEach(o=>{[[b.x0,o.x0],[b.x0,o.x1],[b.x1,o.x1],[b.x1,o.x0]].forEach(([a,c])=>{const e=c-a;if(Math.abs(e)<tol&&(bx==null||Math.abs(e)<Math.abs(bx)))bx=e});
+    [[b.y0,o.y0],[b.y0,o.y1],[b.y1,o.y1],[b.y1,o.y0]].forEach(([a,c])=>{const e=c-a;if(Math.abs(e)<tol&&(by==null||Math.abs(e)<Math.abs(by)))by=e})});
+  return{x:d.x+(bx||0),y:d.y+(by||0)}}
 function move3(ids,d){const M3=lire3();ids.forEach(id=>{if(typeof id=='string'&&id[0]=='f'){const f=(M3.feats||[]).find(x=>x.id==+id.slice(1));if(f){f.x=Math.round((f.x||0)+d.x);f.z=Math.round((f.z||0)+d.y)}}
     else{const c=(M3.comps||[]).find(x=>x.id==id);if(c){c.x=Math.round((c.x||0)+d.x);c.z=Math.round((c.z||0)+d.y)}}});
   VUE3D.forEach(p=>{if(ids.includes(p.id)){p.x0+=d.x;p.x1+=d.x;p.y0+=d.y;p.y1+=d.y}});ecrire3(M3)}
@@ -380,7 +386,7 @@ cv.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(
     view.s=ns;view.x=m.x-(pinch.m.x-pinch.v.x)*k;view.y=m.y-(pinch.m.y-pinch.v.y)*k;draw();return}
   const sp=evPt(e),w=S2W(sp);hover=true;
   if(rpan){if(dist(sp,rpan.sp)>4)rpan.moved=true;if(rpan.moved){view.x=rpan.v.x+sp.x-rpan.sp.x;view.y=rpan.v.y+sp.y-rpan.sp.y;cv.style.cursor='grabbing';draw()}return}
-  if(drag3){drag3.d={x:w.x-drag3.a.x,y:w.y-drag3.a.y};draw();return}
+  if(drag3){drag3.d=aimant3(drag3.ids,{x:w.x-drag3.a.x,y:w.y-drag3.a.y},e.altKey);draw();return}
   if(boxS){boxS.b=sp;draw();return}
   if(panS){view.x=panS.v.x+sp.x-panS.sp.x;view.y=panS.v.y+sp.y-panS.sp.y;draw();return}
   if(drag){if(drag.kind=='pt'){const p=snapPoint(w);drag.p.x=p.x;drag.p.y=p.y}
