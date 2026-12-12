@@ -45,7 +45,7 @@ const DGLib={
     setMin(collapsed);box.querySelector('header').onclick=()=>setMin(!collapsed);
     box.querySelector('.ex').onclick=()=>DGLib.exportAll();box.querySelector('.im').onclick=()=>box.querySelector('.imf').click();
     box.querySelector('.imf').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{try{alert(DGLib.importAll(t)+' pièce(s) importée(s)')}catch(x){alert(x.message)}});e.target.value=''};
-    function render(){const items=load().filter(x=>x.kind==kind&&(!q.value||x.name.toLowerCase().includes(q.value.toLowerCase())));
+    function render(){const items=load().filter(x=>(x.kind==kind||(kind=='2d'&&x.kind=='3d'))&&(!q.value||x.name.toLowerCase().includes(q.value.toLowerCase())));
       box.querySelector('.cnt').textContent=items.length?'('+items.length+')':'';
       grid.innerHTML=items.length?'':`<div class="dgempty" style="grid-column:1/-1">Vide. Cliquez <b>Enregistrer</b> : la pièce apparaît ici.<br>Ensuite, glissez-la dans le dessin pour l'assembler.</div>`;
       items.forEach(it=>{const d=document.createElement('div');d.className='dgit';d.title=it.name+'\nGlisser dans le dessin pour l\'ajouter';

@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px;border-b
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v49</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>🧊 drawGene 3D <small style="font-weight:400;opacity:.6;font-size:11px">v50</small></b>
   <a href="plan.html"><button>← Plan 2D</button></a><select id="unit3" style="width:auto" title="Unités des cotes"></select>
   <span id="tbCreate"></span><button id="fExt" data-add="extrude">⬆ Extrusion</button>
   <button id="fRev" data-add="revolve">🔄 Révolution</button>
@@ -728,7 +728,7 @@ function lier2D(){return false;const P=readPlan();if(!P||!P.ents)return false;co
   return JSON.stringify([M.comps,M.feats])!=avant}
 function syncPlan(fitIt){if(lier2D()&&fitIt===false){}const P=readPlan();house=M.showPlan?buildHouse(P):null;$('houseB').classList.toggle('on',!!house);$('houseB').textContent=house?'🏠 Masquer le plan 2D en 3D':'🏠 Afficher le plan 2D en 3D';if(M.showPlan&&!house&&fitIt!==false)$('info').textContent='🏠 Le plan 2D n\'a pas encore de murs';rebuild();if(fitIt)fitView()}
 $('houseB').onclick=()=>{M.showPlan=!M.showPlan;if(M.showPlan&&!buildHouse(readPlan())){M.showPlan=false;alert('Aucun mur dans le plan 2D. Dessinez d\'abord le plan (mode Bâtiment).');return}syncPlan(true)};
-addEventListener('storage',e=>{if(e.key=='planpro3d'&&/[?&]apercu=1/.test(location.search)){try{const o=JSON.parse(e.newValue||'null');if(o&&o.feats){M=o;M.showPlan=true;rebuild()}}catch(x){}return}if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
+addEventListener('storage',e=>{if(e.key=='planpro3d'&&!/[?&]apercu=1/.test(location.search)){try{const o=JSON.parse(e.newValue||'null');if(o&&o.feats&&JSON.stringify(o.comps)!=JSON.stringify(M.comps)){M=o;rebuild()}}catch(x){}return}if(e.key=='planpro3d'&&/[?&]apercu=1/.test(location.search)){try{const o=JSON.parse(e.newValue||'null');if(o&&o.feats){M=o;M.showPlan=true;rebuild()}}catch(x){}return}if(e.key=='planpro'&&M.showPlan)syncPlan(/[?&]apercu=1/.test(location.search))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M.showPlan)syncPlan(false)});
 
 // ---------- Fichiers ----------

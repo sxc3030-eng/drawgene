@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v49</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v50</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -535,8 +535,15 @@ function creerPiece(e){const ep=+(e.ep??epDefaut())||10,mat=e.mat||matDefaut(),C
   const face=(p,c)=>{g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.closePath();g.fillStyle=c;g.fill();g.stroke()};
   face([P2(0,H0,0),P2(W0,H0,0),P2(W0,H0,dz),P2(0,H0,dz)],col);face([P2(W0,0,0),P2(W0,H0,0),P2(W0,H0,dz),P2(W0,0,dz)],col);face([P2(0,0,dz),P2(W0,0,dz),P2(W0,H0,dz),P2(0,H0,dz)],col);
   g.fillStyle='rgba(255,255,255,.25)';face([P2(0,0,dz),P2(W0,0,dz),P2(W0,H0,dz),P2(0,H0,dz)],'rgba(255,255,255,.18)');
-  DGLib.add({kind:'3d',name:nom,sub:'prt',data:{feats,comps:[],nid:n+1,name:nom},thumb:cv2.toDataURL('image/png')});
-  alertBox('✔ « '+nom+' » est dans la bibliothèque. Pour l\'assembler : 3D → 📥 Placer → Bibliothèque.')}
+  const it=DGLib.add({kind:'3d',name:nom,sub:'prt',data:{feats,comps:[],nid:n+1,name:nom},thumb:cv2.toDataURL('image/png')});
+  poserEn3D(it,C,e.id);
+  alertBox('✔ « '+nom+' » est dans la bibliothèque et posée dans l\'assemblage 3D (même place que le dessin).')}
+// ajoute une pièce de bibliothèque à l'assemblage 3D du projet (une seule fois par forme dessinée)
+function poserEn3D(it,C,src){let M3;try{M3=JSON.parse(localStorage.getItem('planpro3d')||'null')}catch(x){}if(!M3||!M3.feats)M3={feats:[],nid:1,comps:[]};M3.comps=M3.comps||[];
+  if(src!=null){const old=M3.comps.find(c=>c.src2d==src);if(old){const ids=new Set([old.id]);M3.feats=M3.feats.filter(f=>!ids.has(f.comp));M3.comps=M3.comps.filter(c=>c!==old)}}
+  const d=it.data,map={},cid=M3.nid++;M3.comps.push({id:cid,name:it.name,x:Math.round(C.x),y:0,z:Math.round(C.y),rx:0,ry:0,rz:0,src2d:src,lib:it.id});
+  d.feats.forEach(f=>{map[f.id]=M3.nid++});d.feats.forEach(f=>{const g=JSON.parse(JSON.stringify(f));g.id=map[f.id];if(g.parent!=null)g.parent=map[g.parent];else g.comp=cid;M3.feats.push(g)});
+  try{localStorage.setItem('planpro3d',JSON.stringify(M3))}catch(x){}}
 function renderProps(){const P=$('props'),e=byId(sel);
   if(msel.length>1){P.innerHTML=`<h4>${msel.length} éléments sélectionnés</h4><div class="bk" style="display:flex;gap:6px;flex-wrap:wrap"><button id="msD">🗑 Supprimer</button><button id="msG">🧩 Grouper</button><button id="msC">📋 Copier</button></div><p class="note">Glissez un élément sélectionné pour tout déplacer. Flèches du clavier aussi. Clic droit pour plus d'options.</p>`;$('msD').onclick=deleteSel;$('msG').onclick=groupSel;$('msC').onclick=copySel2;return}
   if(!e){P.innerHTML=`<h4>Aucune sélection</h4><p class="note">Choisissez un outil à gauche et dessinez.<br><br><b>Astuces</b><br>• Pendant un tracé, tapez une longueur au clavier puis Entrée (ex: <code>3600</code>, <code>12'6</code>, <code>2.4m</code>, <code>3000&lt;90</code> = longueur à 90°).<br>• Rectangle : <code>1200,800</code>.<br>• Shift ou F8 = orthogonal. F9 = aimant grille.<br>• Molette/pincer = zoom, clic droit = terminer.</p>`;return}
@@ -753,7 +760,7 @@ if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.fil
 $('stage').addEventListener('dragover',e=>{e.preventDefault()});
 $('stage').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;if(/\.dxf$/i.test(f.name)){const dt=new DataTransfer();dt.items.add(f);$('dxfF').files=dt.files;$('dxfF').dispatchEvent(new Event('change'));return}f.text().then(t=>openText(t,f.name))});
 // bibliothèque : glisser une pièce dans le dessin = l'insérer (assemblage)
-function insertLib(it,cx,cy){const d=it.data;if(!d||!d.ents||!d.ents.length)return;const r=cv.getBoundingClientRect(),w=snapPoint(S2W({x:cx-r.left,y:cy-r.top}));
+function insertLib(it,cx,cy){const d=it.data;if(it.kind=='3d'&&d&&d.feats){const r=cv.getBoundingClientRect(),w=S2W({x:cx-r.left,y:cy-r.top});poserEn3D(it,w,null);alertBox('🧊 « '+it.name+' » posée dans l\'assemblage 3D');return}if(!d||!d.ents||!d.ents.length)return;const r=cv.getBoundingClientRect(),w=snapPoint(S2W({x:cx-r.left,y:cy-r.top}));
   let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;d.ents.forEach(e=>allPts(e).forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}));
   const ox=w.x-(x0+x1)/2,oy=w.y-(y0+y1)/2,g='g'+Date.now().toString(36);snap0();if(d.mode&&d.mode!=S.mode&&!S.ents.length)setMode(d.mode);let last;
   d.ents.forEach(o=>{const c=JSON.parse(JSON.stringify(o));delete c.id;c.layer=S.curLayer;c.grp=g;c.grpName=it.name;translate(c,ox,oy);last=add(c)});
