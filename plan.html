@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14315c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<script src="diag.js?v=62"></script><script src="store.js?v=62"></script><script src="recent.js?v=62"></script><script src="dossier.js?v=62"></script>
-<script src="update.js?v=62"></script>
+<script src="diag.js?v=63"></script><script src="store.js?v=63"></script><script src="recent.js?v=63"></script><script src="dossier.js?v=63"></script>
+<script src="update.js?v=63"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <title>drawGene</title>
 <style>
@@ -53,7 +53,7 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
 </head>
 <body>
 <div id="top">
-  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v62</small></b>
+  <button id="aiB" class="lia" title="Lia, votre assistante">👩 Lia</button><button id="nivB" onclick="toggleNiveau()">🎓 Simple</button><b>📐 drawGene <small style="font-weight:400;opacity:.6;font-size:11px">v63</small></b>
   <select id="mode" style="width:auto"><option value="bat">🏠 Bâtiment</option><option value="mec">⚙️ Pièce mécanique</option></select>
   <select id="unit" style="width:auto" title="Unités : mm, cm, m, pouces ou pieds-pouces"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">pouces</option><option value="po">pieds-pouces</option></select>
   <button id="undo" title="Annuler (Ctrl+Z)">↶</button><button id="redo" title="Rétablir (Ctrl+Y)">↷</button><button id="delSel" title="Supprimer la sélection (Suppr)">🗑</button>
@@ -75,11 +75,11 @@ td input{width:62px;padding:2px 4px;text-align:right;background:#1b1d23;border:1
   </div>
 </div>
 <div id="status"><span id="sXY"></span><span id="sInfo"></span></div>
-<script src="units.js?v=62"></script>
-<script src="lib.js?v=62"></script>
-<script src="panels.js?v=62"></script>
-<script src="cmenu.js?v=62"></script>
-<script src="assistant.js?v=62"></script>
+<script src="units.js?v=63"></script>
+<script src="lib.js?v=63"></script>
+<script src="panels.js?v=63"></script>
+<script src="cmenu.js?v=63"></script>
+<script src="assistant.js?v=63"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -785,11 +785,13 @@ if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.fil
 $('stage').addEventListener('dragover',e=>{e.preventDefault()});
 $('stage').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;if(/\.dxf$/i.test(f.name)){const dt=new DataTransfer();dt.items.add(f);$('dxfF').files=dt.files;$('dxfF').dispatchEvent(new Event('change'));return}f.text().then(t=>openText(t,f.name))});
 // bibliothèque : glisser une pièce dans le dessin = l'insérer (assemblage)
-function insertLib(it,cx,cy){const d=it.data;if(it.kind=='3d'&&d&&d.feats){const r=cv.getBoundingClientRect(),w=S2W({x:cx-r.left,y:cy-r.top});poserEn3D(it,w,null);alertBox('🧊 « '+it.name+' » posée dans l\'assemblage 3D');return}if(!d||!d.ents||!d.ents.length)return;const r=cv.getBoundingClientRect(),w=snapPoint(S2W({x:cx-r.left,y:cy-r.top}));
+// déplace des entités 2D (tous leurs points)
+function decaler(L,dx,dy){const vus=new Set();const mv=p=>{if(p&&typeof p.x=='number'&&!vus.has(p)){vus.add(p);p.x+=dx;p.y+=dy}};L.forEach(o=>{['a','b','c','p'].forEach(k=>mv(o[k]));(o.pts||[]).forEach(mv)})}
+function insertLib(it,cx,cy,clic){const d=it.data;if(it.kind=='3d'&&d&&d.feats){const r=cv.getBoundingClientRect(),w=clic?{x:0,y:0}:S2W({x:cx-r.left,y:cy-r.top});poserEn3D(it,w,null);alertBox('🧊 « '+it.name+' » posée dans l\'assemblage 3D');return}if(!d||!d.ents||!d.ents.length)return;const r=cv.getBoundingClientRect(),w=clic?{x:0,y:0}:snapPoint(S2W({x:cx-r.left,y:cy-r.top}));
   let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;d.ents.forEach(e=>allPts(e).forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}));
   const ox=w.x-(x0+x1)/2,oy=w.y-(y0+y1)/2,g='g'+Date.now().toString(36);snap0();if(d.mode&&d.mode!=S.mode&&!S.ents.length)setMode(d.mode);let last;
   d.ents.forEach(o=>{const c=JSON.parse(JSON.stringify(o));delete c.id;c.layer=S.curLayer;c.grp=g;c.grpName=it.name;translate(c,ox,oy);last=add(c)});
-  attachOpenings();sel=last.id;setTool('select');changed();alertBox('🧩 « '+it.name+' » ajouté — glissez-le pour le placer')}
+  attachOpenings();sel=last.id;setTool('select');changed();if(clic)fit();alertBox('🧩 « '+it.name+' » ajouté — glissez-le pour le placer')}
 $('newB').onclick=()=>{if(!confirm('Nouveau projet (plan 2D et 3D) ? Le projet actuel sera rangé dans 📂 Ouvrir → projets récents.'))return;DGRecent.garderCourant();try{localStorage.setItem('planpro3d',JSON.stringify({feats:[],nid:1,comps:[],showPlan:true}))}catch(e){}snap0();S.ents=[];S.name='';sel=null;changed();fit()};
 let printing=false;
 $('pngB').onclick=()=>{printing=true;draw();download('plan.png',cv.toDataURL('image/png'));printing=false;draw()};
@@ -936,7 +938,9 @@ $('dxfF').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=
   flush();if(!out.length){alert('Aucune entité reconnue (LINE, CIRCLE, ARC, POLYLINE, LWPOLYLINE, TEXT)');return}
   snap0();const sh=out.filter(o=>o.type=='circle'||o.type=='poly'&&o.closed).sort((a,b)=>shapeArea(b)-shapeArea(a));
   out.forEach(o=>{if(o.type=='poly'&&o.pts.length<2)return;if(!isShape(o)||o.type=='poly'&&!o.closed)o.role='trait';add(o)});
-  sh.forEach(o=>o.role=defRole(shapeCenter(o)));sel=null;changed();fit();alertBox('📥 '+out.length+' entités importées')});e.target.value=''};
+  // importation centrée : le dessin arrive au centre (0,0)
+  {const P=out.flatMap(o=>allPts(o).concat(o.c?[o.c]:[]));if(P.length){const X=P.map(p=>p.x),Y=P.map(p=>p.y),dx=-(Math.min(...X)+Math.max(...X))/2,dy=-(Math.min(...Y)+Math.max(...Y))/2;decaler(out,dx,dy)}}
+  sh.forEach(o=>o.role=defRole(shapeCenter(o)));sel=null;changed();fit();alertBox('📥 '+out.length+' entités importées (centrées)')});e.target.value=''};
 
 $('delSel').onclick=deleteSel;$('repB').onclick=()=>DGLog.show();$('sugB').onclick=()=>{SUGG_ON=!SUGG_ON;try{localStorage.setItem('drawgene-sugg',SUGG_ON?'on':'off')}catch(e){}draw();alertBox(SUGG_ON?'💡 Suggestions activées : Tab pour accepter':'💡 Suggestions désactivées')};$('dosB').onclick=openDossier;
 $('undo').onclick=undo;$('redo').onclick=redo;$('fit').onclick=fit;
